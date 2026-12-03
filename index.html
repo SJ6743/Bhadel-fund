@@ -1,0 +1,856 @@
+<!doctype html>
+<html lang="en-ZA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#173a33">
+<title>Bhadela fund</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{
+  color-scheme: light;
+  --bg:#eaf0ed; --surface:#ffffff; --sunk:#f3f7f5; --ink:#152b26; --muted:#5b6f69; --line:#d3ddd8;
+  --brand:#173a33; --on-brand:#f2f7f5;
+  --main:#2563a6; --d7:#178a6b; --d30:#8a4fb0; --gold:#c48a0e;
+  --in:#178a6b; --out:#c2453a; --focus:#2563a6;
+  --radius-lg:22px; --radius:14px; --radius-sm:9px;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    color-scheme: dark;
+    --bg:#0d1715; --surface:#15231f; --sunk:#1b2b27; --ink:#e3eeea; --muted:#97aca5; --line:#2a3d38;
+    --brand:#0f2a24; --on-brand:#e3eeea;
+    --main:#6ea8e8; --d7:#45c19c; --d30:#c08be0; --gold:#e6b23f;
+    --in:#45c19c; --out:#f0776b; --focus:#6ea8e8;
+  }
+}
+*{box-sizing:border-box}
+:root{padding-top:env(safe-area-inset-top,0px)}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;-webkit-tap-highlight-color:transparent;padding-bottom:calc(150px + env(safe-area-inset-bottom,0px))}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.num{font-variant-numeric:tabular-nums}
+.muted{color:var(--muted)}
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--brand);color:var(--on-brand);display:flex;align-items:center;justify-content:space-between;padding:14px 18px}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--brand);z-index:10}
+.top h1{margin:0;font-size:1.15rem;font-weight:650;letter-spacing:.01em}
+.icon-btn{background:none;border:0;padding:8px;border-radius:50%;cursor:pointer;display:grid;place-items:center;color:inherit}
+.icon-btn svg{width:24px;height:24px}
+main{max-width:560px;margin:0 auto;padding:0 14px}
+
+/* Hero */
+.hero{background:var(--brand);color:var(--on-brand);margin:0 -14px;padding:6px 22px 26px;border-radius:0 0 var(--radius-lg) var(--radius-lg)}
+.hero .label{opacity:.75;font-size:.92rem}
+.hero .total{font-size:2.6rem;font-weight:720;line-height:1.1;margin:2px 0 16px;letter-spacing:-.01em}
+.strip{display:flex;height:14px;border-radius:7px;overflow:hidden;background:rgba(255,255,255,.12);gap:2px}
+.strip span{display:block;height:100%}
+.accts{display:grid;gap:8px;margin-top:16px}
+.acct{display:flex;align-items:center;gap:10px}
+.acct .dot{width:11px;height:11px;border-radius:3px;flex:none}
+.acct .name{flex:1}
+.acct .amt{font-weight:600}
+
+section.block{margin-top:22px}
+section.block > h2{font-size:1.05rem;font-weight:680;margin:0 0 10px 4px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:16px}
+.month{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.month .panel{padding:14px}
+.month .k{font-size:.9rem;color:var(--muted)}
+.month .v{font-size:1.35rem;font-weight:680;margin-top:2px}
+.in{color:var(--in)} .out{color:var(--out)}
+.net{margin-top:10px;font-size:.95rem;color:var(--muted)}
+.chart-box{position:relative;width:100%}
+.legend{display:grid;gap:8px;margin-top:12px}
+.detail{margin-top:12px;background:var(--sunk);border-radius:var(--radius-sm);padding:12px 14px}
+.detail h3{margin:0 0 6px;font-size:1rem}
+.kv{display:flex;justify-content:space-between;gap:12px;padding:3px 0;font-size:.95rem}
+.kv b{font-weight:640}
+.hint{font-size:.88rem;color:var(--muted);margin:8px 2px 0}
+.split{display:flex;height:10px;border-radius:5px;overflow:hidden;gap:2px;margin:10px 0 4px;background:var(--sunk)}
+.banner{margin-top:16px;background:color-mix(in srgb,var(--gold) 16%,var(--surface));border:1px solid color-mix(in srgb,var(--gold) 45%,var(--line));border-radius:var(--radius);padding:12px 14px;display:flex;gap:12px;align-items:center;justify-content:space-between}
+.banner p{margin:0;font-size:.93rem}
+
+/* Entries */
+.list{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
+.row{display:flex;align-items:center;gap:12px;padding:12px 14px;border:0;border-top:1px solid var(--line);background:none;width:100%;text-align:left;cursor:pointer}
+.row:first-child{border-top:0}
+.row:active{background:var(--sunk)}
+.badge{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;flex:none;font-weight:700;font-size:.95rem;color:#fff}
+.t-deposit{background:var(--in)} .t-withdrawal{background:var(--out)} .t-fee{background:#7b7f86} .t-interest{background:var(--gold)} .t-transfer{background:var(--main)}
+.row .mid{flex:1;min-width:0}
+.row .title{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .sub{font-size:.86rem;color:var(--muted)}
+.row .amt{font-weight:650;white-space:nowrap}
+.month-h{font-size:.95rem;font-weight:650;color:var(--muted);margin:18px 4px 8px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:16px 2px 4px;scrollbar-width:none}
+.chip{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:7px 14px;white-space:nowrap;cursor:pointer;font-size:.92rem}
+.chip[aria-pressed="true"]{background:var(--brand);color:var(--on-brand);border-color:var(--brand)}
+.empty{text-align:center;padding:36px 18px;color:var(--muted)}
+.empty strong{display:block;color:var(--ink);font-size:1.05rem;margin-bottom:4px}
+.link{background:none;border:0;color:var(--main);font-weight:600;padding:12px 4px;cursor:pointer}
+
+/* Nav + FAB */
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--surface);border-top:1px solid var(--line);display:flex;justify-content:center;padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px))}
+.tabs button{flex:1;max-width:180px;background:none;border:0;padding:10px 6px;border-radius:12px;cursor:pointer;color:var(--muted);font-weight:600;font-size:.95rem}
+.tabs button[aria-current="page"]{color:var(--ink);background:var(--sunk)}
+#fab{position:fixed;z-index:7;right:max(16px,calc(50% - 264px));bottom:calc(72px + env(safe-area-inset-bottom,0px));background:var(--brand);color:var(--on-brand);border:0;border-radius:16px;padding:14px 20px;font-weight:650;box-shadow:0 6px 18px rgba(10,30,25,.28);cursor:pointer}
+@media (prefers-color-scheme: dark){#fab{background:var(--d7);color:#06231b}}
+
+/* Forms + sheet */
+dialog{border:0;padding:0;width:100%;max-width:560px;margin:auto auto 0;border-radius:var(--radius-lg) var(--radius-lg) 0 0;background:var(--surface);color:var(--ink);max-height:92vh}
+dialog::backdrop{background:rgba(5,15,12,.5)}
+.sheet{padding:18px 18px calc(22px + env(safe-area-inset-bottom,0px))}
+.sheet-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.sheet-head h2{margin:0;font-size:1.2rem}
+.seg{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+.seg label{flex:none}
+.seg input{position:absolute;opacity:0;pointer-events:none}
+.seg span{display:block;border:1px solid var(--line);border-radius:999px;padding:8px 14px;cursor:pointer;font-weight:600;font-size:.93rem}
+.seg input:checked + span{background:var(--brand);color:var(--on-brand);border-color:var(--brand)}
+.seg input:focus-visible + span{outline:3px solid var(--focus);outline-offset:2px}
+@media (prefers-color-scheme: dark){.seg input:checked + span,.chip[aria-pressed="true"]{background:var(--d7);color:#06231b;border-color:var(--d7)}}
+.field{display:block;margin-bottom:14px}
+.field > span{display:block;font-size:.9rem;font-weight:600;margin-bottom:5px}
+.field input,.field select,.field textarea{width:100%;background:var(--sunk);border:1px solid var(--line);border-radius:var(--radius-sm);padding:12px;font-size:1rem}
+.field textarea{min-height:70px;resize:vertical}
+.money-in{position:relative}
+.money-in::before{content:"R";position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--muted);font-weight:600}
+.money-in input{padding-left:28px}
+.btn{background:var(--brand);color:var(--on-brand);border:0;border-radius:12px;padding:13px 18px;font-weight:650;cursor:pointer;width:100%}
+@media (prefers-color-scheme: dark){.btn{background:var(--d7);color:#06231b}}
+.btn-ghost{background:none;border:1px solid var(--line);border-radius:12px;padding:12px 16px;font-weight:600;cursor:pointer;width:100%}
+.btn-danger{background:none;border:1px solid var(--out);color:var(--out);border-radius:12px;padding:12px 16px;font-weight:650;cursor:pointer}
+.actions{display:flex;gap:10px;margin-top:6px}
+.actions .btn{flex:1}
+.stake-row{display:grid;grid-template-columns:1fr 130px 40px;gap:8px;align-items:center;margin-bottom:8px}
+.stake-row input{width:100%;background:var(--sunk);border:1px solid var(--line);border-radius:var(--radius-sm);padding:11px}
+.setup{margin-top:18px}
+.setup h2{margin:0 0 4px;font-size:1.3rem}
+.setup h3{margin:22px 0 4px;font-size:1.05rem}
+.setup p{margin:0 0 14px}
+.stack{display:grid;gap:10px}
+.set-group{margin-bottom:22px}
+.set-group h3{margin:0 0 8px;font-size:1rem}
+.fee-item{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.inline{display:flex;gap:8px;margin-top:10px}
+.inline input{flex:1;background:var(--sunk);border:1px solid var(--line);border-radius:var(--radius-sm);padding:11px}
+.inline button{width:auto}
+#toast{position:fixed;left:50%;transform:translateX(-50%) translateY(20px);bottom:calc(140px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:11px 16px;border-radius:12px;font-size:.93rem;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:50;max-width:90vw;text-align:center}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+@media (prefers-reduced-motion: reduce){#toast{transition:none}}
+.hidden{display:none !important}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>Bhadela fund</h1>
+  <button id="btnSettings" class="icon-btn" aria-label="Settings and backup">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+  </button>
+</header>
+<main id="app"></main>
+<nav class="tabs" id="tabs">
+  <button data-tab="overview" aria-current="page">Overview</button>
+  <button data-tab="growth">Growth</button>
+  <button data-tab="entries">Entries</button>
+</nav>
+<button id="fab">+ Add entry</button>
+<dialog id="sheet"><div class="sheet" id="sheetBody"></div></dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+<input type="file" id="importFile" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>
+<script src="lib/chart.umd.min.js"></script>
+<script>
+'use strict';
+/* ---------- Constants and helpers ---------- */
+const KEY = 'savings-pool-v1';
+const ACC = { main: 'Main', d7: '7 day notice', d30: '30 day notice' };
+const ACC_KEYS = ['main', 'd7', 'd30'];
+const TYPE_LABEL = { deposit: 'Deposit', withdrawal: 'Withdrawal', fee: 'Fee', interest: 'Interest', transfer: 'Transfer' };
+const TYPE_PLURAL = { deposit: 'Deposits', withdrawal: 'Withdrawals', fee: 'Fees', interest: 'Interest', transfer: 'Transfers' };
+const ORDER = { deposit: 0, withdrawal: 1, transfer: 2, fee: 3, interest: 4 };
+const DIRS = [['main', 'd7'], ['main', 'd30'], ['d7', 'main'], ['d30', 'main']];
+const DEFAULT_FEES = ['Monthly account fee', 'Transaction fee', 'Cash deposit fee', 'Notification fee'];
+
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const r2 = n => Math.round((+n + Number.EPSILON) * 100) / 100;
+const money = n => { const v = r2(n); const s = Math.abs(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); return (v < 0 ? '−' : '') + 'R' + s; };
+const shortMoney = n => { const a = Math.abs(n); const s = a >= 1e6 ? (a / 1e6).toFixed(1) + 'm' : a >= 1e3 ? (a / 1e3).toFixed(a >= 1e4 ? 0 : 1) + 'k' : String(Math.round(a)); return (n < 0 ? '−' : '') + 'R' + s; };
+const pad = n => String(n).padStart(2, '0');
+const today = () => { const d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
+const parseD = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+const fmtDate = s => parseD(s).toLocaleDateString('en-ZA', { day: 'numeric', month: 'short', year: 'numeric' });
+const fmtMonth = ym => parseD(ym + '-01').toLocaleDateString('en-ZA', { month: 'long', year: 'numeric' });
+const dayNum = s => { const [y, m, d] = s.split('-').map(Number); return Date.UTC(y, m - 1, d) / 864e5; };
+const fromDayNum = n => new Date(n * 864e5).toISOString().slice(0, 10);
+const daysBetween = (a, b) => dayNum(b) - dayNum(a);
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const sum = arr => arr.reduce((a, b) => a + b, 0);
+const cssVar = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+
+/* ---------- State ---------- */
+let state = load();
+let tab = 'overview';
+let charts = [];
+let entryFilter = 'all';
+let lastType = 'deposit';
+
+function load() {
+  try {
+    const s = JSON.parse(localStorage.getItem(KEY) || 'null');
+    if (s && s.setup) { s.entries = s.entries || []; s.feeTypes = s.feeTypes || DEFAULT_FEES.slice(); return s; }
+  } catch (e) { /* fall through to first run */ }
+  return null;
+}
+function persist() {
+  try { localStorage.setItem(KEY, JSON.stringify(state)); }
+  catch (e) { toast('This phone could not save the change. Export to Excel now to keep a copy.'); }
+}
+function markChanged() { state.dirty = true; persist(); }
+
+/* ---------- Calculations ---------- */
+function sortEntries(entries) {
+  return [...entries].sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : (ORDER[a.type] - ORDER[b.type]) || ((a.created || 0) - (b.created || 0)));
+}
+
+function compute(st) {
+  const s = st.setup;
+  const bal = { main: +s.main || 0, d7: +s.d7 || 0, d30: +s.d30 || 0 };
+  const people = {};
+  const person = n => people[n] || (people[n] = { name: n, start: 0, deposited: 0, withdrawn: 0, stake: 0, interest: 0 });
+  (s.stakes || []).forEach(p => { if (p.name && +p.amount > 0) { const q = person(p.name); q.start += +p.amount; q.stake += +p.amount; } });
+  const stakeSum = () => sum(Object.values(people).map(p => Math.max(p.stake, 0)));
+  let fees = 0, interestTotal = 0, unallocated = 0;
+  const interestBy = { d7: 0, d30: 0 };
+  const series = [], negatives = [];
+  const snap = date => {
+    const stakes = stakeSum();
+    const pt = { date, main: bal.main, d7: bal.d7, d30: bal.d30, total: bal.main + bal.d7 + bal.d30, stakes, withInterest: stakes + interestTotal };
+    if (series.length && series[series.length - 1].date === date) series[series.length - 1] = pt; else series.push(pt);
+  };
+  snap(s.date);
+  for (const e of sortEntries(st.entries)) {
+    const a = +e.amount;
+    if (e.type === 'deposit') {
+      bal.main += a; const p = person(e.name); p.deposited += a; p.stake += a;
+    } else if (e.type === 'withdrawal') {
+      bal.main -= a;
+      const S = stakeSum();
+      if (S > 0) {
+        const take = Math.min(a, S);
+        Object.values(people).forEach(p => { const r = take * Math.max(p.stake, 0) / S; p.stake -= r; p.withdrawn += r; });
+      }
+    } else if (e.type === 'fee') {
+      bal.main -= a; fees += a;
+    } else if (e.type === 'interest') {
+      bal[e.account] += a; interestBy[e.account] += a; interestTotal += a;
+      const S = stakeSum();
+      if (S > 0) Object.values(people).forEach(p => { p.interest += a * Math.max(p.stake, 0) / S; });
+      else unallocated += a;
+    } else if (e.type === 'transfer') {
+      bal[e.from] -= a; bal[e.to] += a;
+    }
+    ACC_KEYS.forEach(k => { if (bal[k] < -0.005) negatives.push({ entry: e, account: k }); });
+    snap(e.date);
+  }
+  const list = Object.values(people).sort((x, y) => (y.stake + y.interest) - (x.stake + x.interest));
+  const stakesTotal = stakeSum();
+  return { bal, total: bal.main + bal.d7 + bal.d30, people: list, stakesTotal, fees, interestTotal, interestBy, unallocated, series, negatives };
+}
+
+/* ---------- Rendering ---------- */
+function destroyCharts() { charts.forEach(c => c.destroy()); charts = []; }
+
+function render() {
+  destroyCharts();
+  const app = $('#app');
+  const firstRun = !state;
+  $('#tabs').classList.toggle('hidden', firstRun);
+  $('#fab').classList.toggle('hidden', firstRun);
+  $('#btnSettings').classList.toggle('hidden', firstRun);
+  if (firstRun) { app.innerHTML = `<form class="setup" id="setupForm" novalidate>${setupFields(null)}<div class="stack"><button class="btn" type="submit">Save and start</button><button class="btn-ghost" type="button" id="restoreBtn">Restore from an Excel backup</button></div></form>`; bindSetup($('#setupForm'), true); return; }
+  $$('#tabs button').forEach(b => b.setAttribute('aria-current', b.dataset.tab === tab ? 'page' : 'false'));
+  const c = compute(state);
+  if (tab === 'overview') renderOverview(app, c);
+  else if (tab === 'growth') renderGrowth(app, c);
+  else renderEntries(app);
+  window.scrollTo(0, 0);
+}
+
+function accountRows(bal) {
+  return ACC_KEYS.map(k => `<div class="acct"><span class="dot" style="background:var(--${k})"></span><span class="name">${ACC[k]}</span><span class="amt num">${money(bal[k])}</span></div>`).join('');
+}
+
+function needsBackupReminder() {
+  if (!state.dirty || !state.entries.length) return false;
+  if (!state.lastExport) return state.entries.length >= 3;
+  return daysBetween(state.lastExport, today()) >= 7;
+}
+
+function renderOverview(app, c) {
+  const pos = ACC_KEYS.map(k => Math.max(c.bal[k], 0)); const posSum = sum(pos) || 1;
+  const strip = ACC_KEYS.map((k, i) => pos[i] > 0 ? `<span style="width:${pos[i] / posSum * 100}%;background:var(--${k})"></span>` : '').join('');
+  const ym = today().slice(0, 7);
+  const monthE = state.entries.filter(e => e.date.startsWith(ym));
+  const mIn = sum(monthE.filter(e => e.type === 'deposit' || e.type === 'interest').map(e => +e.amount));
+  const mOut = sum(monthE.filter(e => e.type === 'withdrawal' || e.type === 'fee').map(e => +e.amount));
+  const people = c.people.filter(p => p.stake > 0.004 || p.interest > 0.004 || p.deposited > 0 || p.start > 0);
+  const recent = sortEntries(state.entries).reverse().slice(0, 10);
+  const depositorsTotal = c.stakesTotal + c.interestTotal;
+  let reminder = '';
+  if (needsBackupReminder()) {
+    const msg = state.lastExport ? `Your last export was ${daysBetween(state.lastExport, today())} days ago. Export a copy so your entries are backed up.` : 'You haven’t exported yet. Export a copy so your entries are backed up.';
+    reminder = `<div class="banner"><p>${msg}</p><button class="btn" style="width:auto" id="remindExport">Export</button></div>`;
+  }
+  const iTotal = c.interestBy.d7 + c.interestBy.d30 || 1;
+  app.innerHTML = `
+  <div class="hero">
+    <div class="label">Total balance</div>
+    <div class="total num">${money(c.total)}</div>
+    <div class="strip" aria-hidden="true">${strip}</div>
+    <div class="accts">${accountRows(c.bal)}</div>
+  </div>
+  ${reminder}
+  <section class="block">
+    <h2>${fmtMonth(ym)}</h2>
+    <div class="month">
+      <div class="panel"><div class="k">Money in</div><div class="v in num">${money(mIn)}</div></div>
+      <div class="panel"><div class="k">Money out</div><div class="v out num">${money(mOut)}</div></div>
+    </div>
+    <div class="net">Deposits and interest in, withdrawals and fees out. Net this month: <b class="num">${money(mIn - mOut)}</b></div>
+  </section>
+  <section class="block">
+    <h2>Depositors</h2>
+    <div class="panel">
+      ${people.length ? `<div class="chart-box" style="height:${Math.max(140, people.length * 46 + 70)}px"><canvas id="depChart" aria-label="Each depositor’s current stake with interest earned"></canvas></div>
+      <div id="personDetail"><p class="hint">Tap a bar to see that person’s full figures.</p></div>` : `<div class="empty"><strong>No deposits yet</strong>Add a deposit and each person’s stake and interest will show here.</div>`}
+    </div>
+  </section>
+  <section class="block">
+    <h2>Interest earned</h2>
+    <div class="panel">
+      <div class="kv"><span>Total interest</span><b class="num">${money(c.interestTotal)}</b></div>
+      <div class="split" aria-hidden="true"><span style="width:${c.interestBy.d7 / iTotal * 100}%;background:var(--d7)"></span><span style="width:${c.interestBy.d30 / iTotal * 100}%;background:var(--d30)"></span></div>
+      <div class="acct" style="margin-top:8px"><span class="dot" style="background:var(--d7)"></span><span class="name">7 day notice</span><span class="amt num">${money(c.interestBy.d7)}</span></div>
+      <div class="acct" style="margin-top:6px"><span class="dot" style="background:var(--d30)"></span><span class="name">30 day notice</span><span class="amt num">${money(c.interestBy.d30)}</span></div>
+      ${c.unallocated > 0.004 ? `<p class="hint">${money(c.unallocated)} of interest arrived when no one had a stake, so it isn’t assigned to anyone.</p>` : ''}
+    </div>
+  </section>
+  <section class="block">
+    <h2>Fees absorbed</h2>
+    <div class="panel">
+      <div class="kv"><span>Fees paid to date</span><b class="num out">${money(c.fees)}</b></div>
+      <div class="kv"><span>Depositors’ stakes plus interest</span><b class="num">${money(depositorsTotal)}</b></div>
+      <div class="kv"><span>Bank total</span><b class="num">${money(c.total)}</b></div>
+      <p class="hint">Fees come off the Main account only. They don’t reduce anyone’s stake or interest, which is why the bank total can be lower than the depositors’ total.</p>
+    </div>
+  </section>
+  <section class="block">
+    <h2>Recent entries</h2>
+    ${recent.length ? `<div class="list">${recent.map(entryRow).join('')}</div><button class="link" id="seeAll">See all entries</button>` : `<div class="panel empty"><strong>Nothing entered yet</strong>Tap “Add entry” to record your first transaction.</div>`}
+  </section>`;
+  bindRows(app);
+  const seeAll = $('#seeAll'); if (seeAll) seeAll.onclick = () => setTab('entries');
+  const re = $('#remindExport'); if (re) re.onclick = exportExcel;
+  if (people.length) depositorChart(people, c);
+}
+
+function depositorChart(people, c) {
+  const ink = cssVar('--muted'), grid = cssVar('--line');
+  const chart = new Chart($('#depChart'), {
+    type: 'bar',
+    data: {
+      labels: people.map(p => p.name),
+      datasets: [
+        { label: 'Current stake', data: people.map(p => r2(Math.max(p.stake, 0))), backgroundColor: cssVar('--main'), borderRadius: 4, stack: 's', maxBarThickness: 28 },
+        { label: 'Interest earned', data: people.map(p => r2(p.interest)), backgroundColor: cssVar('--gold'), borderRadius: 4, stack: 's', maxBarThickness: 28 }
+      ]
+    },
+    options: {
+      indexAxis: 'y', responsive: true, maintainAspectRatio: false, animation: { duration: matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 400 },
+      interaction: { mode: 'index', axis: 'y', intersect: false },
+      scales: {
+        x: { stacked: true, beginAtZero: true, grid: { color: grid }, ticks: { color: ink, callback: v => shortMoney(v) } },
+        y: { stacked: true, grid: { display: false }, ticks: { color: cssVar('--ink'), font: { weight: '600' } } }
+      },
+      plugins: {
+        legend: { position: 'bottom', labels: { color: ink, boxWidth: 12, boxHeight: 12 } },
+        tooltip: { callbacks: { label: t => ' ' + t.dataset.label + ': ' + money(t.raw) } }
+      },
+      onClick: (ev, els, ch) => {
+        const hit = ch.getElementsAtEventForMode(ev, 'index', { intersect: false, axis: 'y' }, true);
+        if (hit.length) showPerson(people[hit[0].index], c);
+      }
+    }
+  });
+  charts.push(chart);
+}
+
+function showPerson(p, c) {
+  const share = c.stakesTotal > 0 ? Math.max(p.stake, 0) / c.stakesTotal * 100 : 0;
+  $('#personDetail').innerHTML = `<div class="detail">
+    <h3>${esc(p.name)}</h3>
+    ${p.start > 0 ? `<div class="kv"><span>Starting stake</span><b class="num">${money(p.start)}</b></div>` : ''}
+    <div class="kv"><span>Total deposited to date</span><b class="num">${money(p.start + p.deposited)}</b></div>
+    <div class="kv"><span>Share of withdrawals</span><b class="num out">${money(-p.withdrawn)}</b></div>
+    <div class="kv"><span>Current stake</span><b class="num">${money(p.stake)}</b></div>
+    <div class="kv"><span>Interest earned</span><b class="num" style="color:var(--gold)">${money(p.interest)}</b></div>
+    <div class="kv"><span>Stake plus interest</span><b class="num">${money(p.stake + p.interest)}</b></div>
+    <div class="kv"><span>Share of next interest payment</span><b class="num">${share.toFixed(1)}%</b></div>
+  </div>`;
+}
+
+function lineOpts(xMin, xMax) {
+  const ink = cssVar('--muted'), grid = cssVar('--line');
+  return {
+    responsive: true, maintainAspectRatio: false, animation: { duration: matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 400 },
+    interaction: { mode: 'nearest', axis: 'x', intersect: false },
+    scales: {
+      x: { type: 'linear', min: xMin, max: xMax, grid: { color: grid }, ticks: { color: ink, maxTicksLimit: 5, callback: v => parseD(fromDayNum(Math.round(v))).toLocaleDateString('en-ZA', { day: 'numeric', month: 'short' }) } },
+      y: { beginAtZero: true, grid: { color: grid }, ticks: { color: ink, callback: v => shortMoney(v) } }
+    },
+    plugins: {
+      legend: { position: 'bottom', labels: { color: ink, boxWidth: 12, boxHeight: 12 } },
+      tooltip: { callbacks: { title: it => fmtDate(fromDayNum(Math.round(it[0].parsed.x))), label: t => ' ' + t.dataset.label + ': ' + money(t.parsed.y) } }
+    },
+    elements: { point: { radius: 0, hitRadius: 12, hoverRadius: 4 }, line: { borderWidth: 2.5 } }
+  };
+}
+
+function seriesWithToday(series) {
+  const pts = series.slice();
+  const last = pts[pts.length - 1];
+  if (last && last.date < today()) pts.push({ ...last, date: today() });
+  return pts;
+}
+
+function renderGrowth(app, c) {
+  const pos = ACC_KEYS.map(k => Math.max(c.bal[k], 0)); const posSum = sum(pos);
+  const last = c.series[c.series.length - 1];
+  app.innerHTML = `
+  <section class="block">
+    <h2>Where the money is</h2>
+    <div class="panel">
+      ${posSum > 0 ? `<div class="chart-box" style="height:230px"><canvas id="pieChart" aria-label="Share of the total balance in each account"></canvas></div>` : `<div class="empty"><strong>No balances yet</strong>The chart appears once an account has money in it.</div>`}
+      <div class="legend">${ACC_KEYS.map((k, i) => `<div class="acct"><span class="dot" style="background:var(--${k})"></span><span class="name">${ACC[k]}</span><span class="amt num">${money(c.bal[k])} <span class="muted" style="font-weight:500">${posSum ? (pos[i] / posSum * 100).toFixed(1) : '0.0'}%</span></span></div>`).join('')}</div>
+    </div>
+  </section>
+  <section class="block">
+    <h2>Deposits and interest over time</h2>
+    <div class="panel">
+      <div class="chart-box" style="height:250px"><canvas id="growthChart" aria-label="Deposits minus withdrawals compared with the same plus interest"></canvas></div>
+      <div class="kv" style="margin-top:10px"><span>Deposits minus withdrawals</span><b class="num">${money(last.stakes)}</b></div>
+      <div class="kv"><span>Plus interest earned</span><b class="num">${money(last.withInterest)}</b></div>
+      <p class="hint">The gap between the two lines is the interest earned so far. Both lines dip when money is withdrawn.</p>
+    </div>
+  </section>
+  <section class="block">
+    <h2>Account balances over time</h2>
+    <div class="panel"><div class="chart-box" style="height:260px"><canvas id="balChart" aria-label="Balance of each account over time"></canvas></div></div>
+  </section>`;
+  if (posSum > 0) {
+    charts.push(new Chart($('#pieChart'), {
+      type: 'pie',
+      data: { labels: ACC_KEYS.map(k => ACC[k]), datasets: [{ data: pos.map(r2), backgroundColor: ACC_KEYS.map(k => cssVar('--' + k)), borderColor: cssVar('--surface'), borderWidth: 2 }] },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip: { callbacks: { label: t => ' ' + money(t.raw) + ' (' + (t.raw / posSum * 100).toFixed(1) + '%)' } } } }
+    }));
+  }
+  const pts = seriesWithToday(c.series);
+  const xy = f => pts.map(p => ({ x: dayNum(p.date), y: r2(f(p)) }));
+  const main = cssVar('--main'), gold = cssVar('--gold');
+  const xMin = dayNum(pts[0].date), xMax = Math.max(dayNum(pts[pts.length - 1].date), xMin + 1);
+  charts.push(new Chart($('#growthChart'), {
+    type: 'line',
+    data: { datasets: [
+      { label: 'Deposits plus interest', data: xy(p => p.withInterest), borderColor: gold, backgroundColor: gold + '33', stepped: 'after', fill: '+1' },
+      { label: 'Deposits minus withdrawals', data: xy(p => p.stakes), borderColor: main, backgroundColor: main, stepped: 'after', fill: false }
+    ] },
+    options: lineOpts(xMin, xMax)
+  }));
+  charts.push(new Chart($('#balChart'), {
+    type: 'line',
+    data: { datasets: [
+      { label: 'Total', data: xy(p => p.total), borderColor: cssVar('--ink'), borderDash: [5, 4], stepped: 'after' },
+      ...ACC_KEYS.map(k => ({ label: ACC[k], data: xy(p => p[k]), borderColor: cssVar('--' + k), stepped: 'after' }))
+    ] },
+    options: lineOpts(xMin, xMax)
+  }));
+}
+
+function entryTitle(e) {
+  if (e.type === 'deposit') return e.name;
+  if (e.type === 'withdrawal') return e.notes || 'Withdrawal';
+  if (e.type === 'fee') return e.feeType;
+  if (e.type === 'interest') return 'Interest to ' + ACC[e.account];
+  return ACC[e.from] + ' to ' + ACC[e.to];
+}
+function entryRow(e) {
+  const sign = e.type === 'deposit' || e.type === 'interest' ? '+' : e.type === 'transfer' ? '' : '−';
+  const cls = sign === '+' ? 'in' : sign === '−' ? 'out' : '';
+  const letter = { deposit: '+', withdrawal: '−', fee: 'F', interest: '%', transfer: '⇄' }[e.type];
+  return `<button class="row" data-id="${e.id}"><span class="badge t-${e.type}" aria-hidden="true">${letter}</span><span class="mid"><span class="title" style="display:block">${esc(entryTitle(e))}</span><span class="sub">${TYPE_LABEL[e.type]}, ${fmtDate(e.date)}</span></span><span class="amt num ${cls}">${sign}${money(e.amount)}</span></button>`;
+}
+function bindRows(root) { $$('.row', root).forEach(b => b.onclick = () => openEntry(state.entries.find(e => e.id === b.dataset.id))); }
+
+function renderEntries(app) {
+  const filters = ['all', 'deposit', 'withdrawal', 'fee', 'interest', 'transfer'];
+  const list = sortEntries(state.entries).reverse().filter(e => entryFilter === 'all' || e.type === entryFilter);
+  const groups = {};
+  list.forEach(e => (groups[e.date.slice(0, 7)] = groups[e.date.slice(0, 7)] || []).push(e));
+  app.innerHTML = `<div class="chips" role="group" aria-label="Filter entries">${filters.map(f => `<button class="chip" data-f="${f}" aria-pressed="${f === entryFilter}">${f === 'all' ? 'All' : TYPE_PLURAL[f]}</button>`).join('')}</div>
+  ${list.length ? Object.keys(groups).map(m => `<div class="month-h">${fmtMonth(m)}</div><div class="list">${groups[m].map(entryRow).join('')}</div>`).join('') : `<div class="panel empty" style="margin-top:16px"><strong>No entries here</strong>${entryFilter === 'all' ? 'Tap “Add entry” to record your first transaction.' : 'Nothing of this type has been entered yet.'}</div>`}`;
+  $$('.chip', app).forEach(b => b.onclick = () => { entryFilter = b.dataset.f; render(); });
+  bindRows(app);
+}
+
+function setTab(t) { tab = t; render(); }
+
+/* ---------- Entry sheet ---------- */
+const sheet = $('#sheet');
+function closeSheet() { if (sheet.open) sheet.close(); }
+sheet.addEventListener('click', e => { if (e.target === sheet) closeSheet(); });
+
+function depositorNames() {
+  const set = new Map();
+  (state.setup.stakes || []).forEach(p => p.name && set.set(p.name.toLowerCase(), p.name));
+  state.entries.filter(e => e.type === 'deposit').forEach(e => set.set(e.name.toLowerCase(), e.name));
+  return [...set.values()].sort((a, b) => a.localeCompare(b));
+}
+
+function moneyField(name, label, value) {
+  return `<label class="field"><span>${label}</span><div class="money-in"><input name="${name}" type="number" inputmode="decimal" step="0.01" min="0" value="${value ?? ''}" required></div></label>`;
+}
+
+function openEntry(existing) {
+  const e = existing ? { ...existing } : { type: lastType, date: today() };
+  drawEntryForm(e, !!existing);
+  if (!sheet.open) sheet.showModal();
+}
+
+function drawEntryForm(e, editing) {
+  const body = $('#sheetBody');
+  const t = e.type;
+  let fields = '';
+  const dateF = `<label class="field"><span>Date</span><input name="date" type="date" value="${e.date || today()}" min="${state.setup.date}" required></label>`;
+  if (t === 'deposit') {
+    fields = `<label class="field"><span>Depositor</span><input name="name" list="names" autocomplete="off" value="${esc(e.name || '')}" required placeholder="Name of the person depositing"><datalist id="names">${depositorNames().map(n => `<option value="${esc(n)}">`).join('')}</datalist></label>${dateF}${moneyField('amount', 'Amount deposited', e.amount)}`;
+  } else if (t === 'withdrawal') {
+    fields = `${dateF}${moneyField('amount', 'Amount withdrawn', e.amount)}<label class="field"><span>Reason for withdrawal</span><textarea name="notes" required placeholder="What the money was used for">${esc(e.notes || '')}</textarea></label>`;
+  } else if (t === 'fee') {
+    const types = [...state.feeTypes]; if (e.feeType && !types.includes(e.feeType)) types.unshift(e.feeType);
+    fields = `<label class="field"><span>Type of fee</span><select name="feeType">${types.map(f => `<option ${f === e.feeType ? 'selected' : ''}>${esc(f)}</option>`).join('')}<option value="__new">Add a new fee type…</option></select></label><label class="field hidden" id="newFeeWrap"><span>New fee type</span><input name="newFee" placeholder="For example, ATM fee"></label>${dateF}${moneyField('amount', 'Amount of the fee', e.amount)}`;
+  } else if (t === 'interest') {
+    const acc = e.account || 'd7';
+    fields = `<div class="field"><span>Paid into</span><div class="seg" style="margin:0">${['d7', 'd30'].map(k => `<label><input type="radio" name="account" value="${k}" ${acc === k ? 'checked' : ''}><span>${ACC[k]}</span></label>`).join('')}</div></div>${dateF}${moneyField('amount', 'Interest paid', e.amount)}`;
+  } else {
+    const cur = (e.from && e.to) ? e.from + '>' + e.to : 'main>d7';
+    fields = `<label class="field"><span>Move money</span><select name="dir">${DIRS.map(([f, to]) => `<option value="${f}>${to}" ${cur === f + '>' + to ? 'selected' : ''}>From ${ACC[f]} to ${ACC[to]}</option>`).join('')}</select></label>${dateF}${moneyField('amount', 'Amount moved', e.amount)}<label class="field"><span>Notes (optional)</span><input name="notes" value="${esc(e.notes || '')}"></label>`;
+  }
+  body.innerHTML = `<form id="entryForm" novalidate>
+    <div class="sheet-head"><h2>${editing ? 'Edit entry' : 'Add entry'}</h2><button type="button" class="icon-btn" id="closeSheet" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="seg" role="radiogroup" aria-label="Type of entry">${Object.keys(TYPE_LABEL).map(k => `<label><input type="radio" name="type" value="${k}" ${k === t ? 'checked' : ''}><span>${TYPE_LABEL[k]}</span></label>`).join('')}</div>
+    ${fields}
+    <div class="actions">${editing ? '<button type="button" class="btn-danger" id="delEntry">Delete</button>' : ''}<button class="btn" type="submit">Save entry</button></div>
+  </form>`;
+  const form = $('#entryForm');
+  $('#closeSheet').onclick = closeSheet;
+  $$('input[name="type"]', form).forEach(r => r.onchange = () => {
+    const keep = { ...e, type: r.value, date: form.date.value, amount: form.amount.value };
+    drawEntryForm(keep, editing);
+  });
+  if (form.feeType) form.feeType.onchange = () => $('#newFeeWrap').classList.toggle('hidden', form.feeType.value !== '__new');
+  const del = $('#delEntry');
+  if (del) del.onclick = () => {
+    if (!confirm('Delete this entry? This can’t be undone.')) return;
+    state.entries = state.entries.filter(x => x.id !== e.id); markChanged(); closeSheet(); render(); toast('Entry deleted');
+  };
+  form.onsubmit = ev => { ev.preventDefault(); saveEntry(form, e, editing); };
+}
+
+function saveEntry(form, orig, editing) {
+  const type = form.elements.type.value;
+  const date = form.date.value;
+  const amount = r2(parseFloat(form.amount.value));
+  if (!date) return toast('Choose a date.');
+  if (date < state.setup.date) return toast('The date is before your start date (' + fmtDate(state.setup.date) + ').');
+  if (!(amount > 0)) return toast('Enter an amount greater than zero.');
+  const entry = { id: editing ? orig.id : uid(), created: editing ? orig.created : Date.now(), type, date, amount };
+  if (type === 'deposit') {
+    const raw = form.elements.name.value.trim().replace(/\s+/g, ' ');
+    if (!raw) return toast('Enter the depositor’s name.');
+    const match = depositorNames().find(n => n.toLowerCase() === raw.toLowerCase());
+    entry.name = match || raw;
+  } else if (type === 'withdrawal') {
+    const n = form.notes.value.trim(); if (!n) return toast('Enter the reason for the withdrawal.'); entry.notes = n;
+  } else if (type === 'fee') {
+    let f = form.feeType.value;
+    if (f === '__new') {
+      f = form.newFee.value.trim(); if (!f) return toast('Enter a name for the new fee type.');
+      if (!state.feeTypes.some(x => x.toLowerCase() === f.toLowerCase())) state.feeTypes.push(f);
+    }
+    entry.feeType = f;
+  } else if (type === 'interest') {
+    entry.account = form.querySelector('input[name="account"]:checked').value;
+  } else {
+    const [from, to] = form.elements.dir.value.split('>'); entry.from = from; entry.to = to;
+    const n = form.notes.value.trim(); if (n) entry.notes = n;
+  }
+  const nextEntries = editing ? state.entries.map(x => x.id === entry.id ? entry : x) : [...state.entries, entry];
+  const before = compute(state).negatives.length;
+  const after = compute({ ...state, entries: nextEntries }).negatives;
+  if (after.length > before) {
+    const n = after.find(x => x.entry.id === entry.id) || after[0];
+    if (!confirm(`This takes the ${ACC[n.account]} account below zero on ${fmtDate(n.entry.date)}. That usually means a typo or a missing entry. Save anyway?`)) return;
+  }
+  state.entries = nextEntries;
+  lastType = type;
+  markChanged(); closeSheet(); render();
+  toast(editing ? 'Changes saved' : 'Entry saved');
+}
+
+/* ---------- Setup (first run and editing) ---------- */
+function setupFields(s) {
+  s = s || { date: today(), main: '', d7: '', d30: '', stakes: [] };
+  return `<h2>${state ? 'Opening balances' : 'Set up your accounts'}</h2>
+  <p class="muted">Enter each account’s balance on the day you start recording. ${state ? 'Changing these recalculates everything.' : 'You can change these later in Settings.'}</p>
+  <label class="field"><span>Start date</span><input type="date" name="date" value="${s.date}" required></label>
+  ${ACC_KEYS.map(k => `<label class="field"><span>${ACC[k]} balance</span><div class="money-in"><input name="${k}" type="number" inputmode="decimal" step="0.01" min="0" value="${s[k] ?? ''}" placeholder="0.00"></div></label>`).join('')}
+  <h3>Money already in the accounts</h3>
+  <p class="muted">If those balances include depositors’ money, enter each person’s share so interest is split fairly from the start. Leave this empty if you’re starting from zero.</p>
+  <div id="stakeRows">${(s.stakes || []).map(stakeRow).join('')}</div>
+  <button class="btn-ghost" type="button" id="addStake" style="margin-bottom:18px">Add a person</button>`;
+}
+function stakeRow(p = { name: '', amount: '' }) {
+  return `<div class="stake-row"><input name="sname" placeholder="Name" value="${esc(p.name)}" aria-label="Name"><input name="samount" type="number" inputmode="decimal" step="0.01" min="0" placeholder="Amount" value="${p.amount ?? ''}" aria-label="Amount"><button type="button" class="icon-btn" aria-label="Remove person" data-rm><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`;
+}
+function bindSetup(form, firstRun) {
+  const rows = $('#stakeRows', form);
+  const wire = () => $$('[data-rm]', rows).forEach(b => b.onclick = () => b.closest('.stake-row').remove());
+  wire();
+  $('#addStake', form).onclick = () => { rows.insertAdjacentHTML('beforeend', stakeRow()); wire(); $$('input[name="sname"]', rows).pop().focus(); };
+  const restore = $('#restoreBtn', form); if (restore) restore.onclick = () => $('#importFile').click();
+  form.onsubmit = ev => {
+    ev.preventDefault();
+    const date = form.date.value; if (!date) return toast('Choose a start date.');
+    const s = { date };
+    for (const k of ACC_KEYS) { const v = form[k].value === '' ? 0 : parseFloat(form[k].value); if (!(v >= 0)) return toast('Balances can’t be negative.'); s[k] = r2(v); }
+    s.stakes = [];
+    for (const row of $$('.stake-row', rows)) {
+      const name = row.querySelector('[name="sname"]').value.trim().replace(/\s+/g, ' ');
+      const amt = parseFloat(row.querySelector('[name="samount"]').value);
+      if (!name && !(amt > 0)) continue;
+      if (!name) return toast('Each starting stake needs a name.');
+      if (!(amt > 0)) return toast('Enter an amount for ' + name + '.');
+      if (s.stakes.some(p => p.name.toLowerCase() === name.toLowerCase())) return toast(name + ' is listed twice.');
+      s.stakes.push({ name, amount: r2(amt) });
+    }
+    const total = s.main + s.d7 + s.d30, staked = sum(s.stakes.map(p => p.amount));
+    if (staked > total + 0.005 && !confirm(`The starting stakes add up to ${money(staked)}, which is more than the total balance of ${money(total)}. Save anyway?`)) return;
+    if (state && state.entries.some(e => e.date < date)) return toast('Some entries are dated before this start date. Choose an earlier date.');
+    if (firstRun) { state = { setup: s, entries: [], feeTypes: DEFAULT_FEES.slice(), lastExport: null, dirty: false }; persist(); toast('All set. Add your first entry.'); }
+    else { state.setup = s; markChanged(); closeSheet(); toast('Opening balances saved'); }
+    render();
+  };
+}
+
+/* ---------- Settings ---------- */
+function openSettings() {
+  const body = $('#sheetBody');
+  body.innerHTML = `
+  <div class="sheet-head"><h2>Settings and backup</h2><button type="button" class="icon-btn" id="closeSheet" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="set-group">
+    <h3>Excel spreadsheet</h3>
+    <p class="muted" style="margin:0 0 10px">Last exported: ${state.lastExport ? fmtDate(state.lastExport) : 'never'}. Each export saves a new file to your Downloads folder, so it also works as a backup.</p>
+    <div class="stack"><button class="btn" id="doExport">Export to Excel</button><button class="btn-ghost" id="doImport">Restore from an Excel backup</button></div>
+  </div>
+  <div class="set-group">
+    <h3>Opening balances</h3>
+    <p class="muted" style="margin:0 0 10px">Started on ${fmtDate(state.setup.date)}.</p>
+    <button class="btn-ghost" id="editSetup">Edit opening balances and starting stakes</button>
+  </div>
+  <div class="set-group">
+    <h3>Fee types</h3>
+    <div id="feeList">${state.feeTypes.map((f, i) => `<div class="fee-item"><span>${esc(f)}</span><button class="link" style="padding:4px;color:var(--out)" data-fi="${i}">Remove</button></div>`).join('')}</div>
+    <form class="inline" id="feeAdd"><input name="fee" placeholder="New fee type" aria-label="New fee type"><button class="btn" type="submit">Add</button></form>
+  </div>
+  <div class="set-group">
+    <h3>Your data</h3>
+    <p class="muted" style="margin:0 0 10px">Everything is stored only on this phone. Clearing Chrome’s browsing data can erase it, so export regularly.</p>
+    <button class="btn-danger" id="wipe" style="width:100%">Delete all data</button>
+  </div>`;
+  $('#closeSheet').onclick = closeSheet;
+  $('#doExport').onclick = exportExcel;
+  $('#doImport').onclick = () => $('#importFile').click();
+  $('#editSetup').onclick = () => {
+    body.innerHTML = `<form id="setupEdit" novalidate><div class="sheet-head"><h2>Edit</h2><button type="button" class="icon-btn" id="closeSheet" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>${setupFields(state.setup)}<button class="btn" type="submit">Save opening balances</button></form>`;
+    $('#closeSheet').onclick = closeSheet;
+    bindSetup($('#setupEdit'), false);
+  };
+  $$('[data-fi]', body).forEach(b => b.onclick = () => { state.feeTypes.splice(+b.dataset.fi, 1); persist(); openSettings(); });
+  $('#feeAdd').onsubmit = ev => {
+    ev.preventDefault(); const v = ev.target.fee.value.trim(); if (!v) return;
+    if (!state.feeTypes.some(x => x.toLowerCase() === v.toLowerCase())) state.feeTypes.push(v);
+    persist(); openSettings();
+  };
+  $('#wipe').onclick = () => {
+    const answer = prompt('This permanently deletes every entry and balance on this phone. Export first if you want a copy.\n\nType DELETE to confirm.');
+    if (answer === 'DELETE') { localStorage.removeItem(KEY); state = null; closeSheet(); tab = 'overview'; render(); toast('All data deleted'); }
+  };
+  if (!sheet.open) sheet.showModal();
+}
+
+/* ---------- Excel export and import ---------- */
+function loadExcelLib() {
+  if (window.ExcelJS) return Promise.resolve();
+  return new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'lib/exceljs.min.js'; s.onload = res; s.onerror = () => rej(new Error('load')); document.head.appendChild(s); });
+}
+const xDate = s => { const [y, m, d] = s.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d)); };
+const MONEY_FMT = '"R"#,##0.00;[Red]-"R"#,##0.00';
+const DATE_FMT = 'yyyy-mm-dd';
+
+async function exportExcel() {
+  try { await loadExcelLib(); } catch (e) { toast('The Excel tool didn’t load. Open the app once with internet, then try again.'); return; }
+  try {
+    const c = compute(state);
+    const ents = sortEntries(state.entries);
+    const wb = new ExcelJS.Workbook(); wb.creator = 'Bhadela fund'; wb.created = new Date();
+    const headFill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF173A33' } };
+    const styleHead = row => { row.font = { bold: true, color: { argb: 'FFFFFFFF' } }; row.eachCell(cell => { cell.fill = headFill; }); row.height = 20; };
+    const mk = (name, cols) => {
+      const ws = wb.addWorksheet(name, { views: [{ state: 'frozen', ySplit: 1 }] });
+      ws.columns = cols.map(([header, width, fmt]) => ({ header, width, style: fmt ? { numFmt: fmt } : {} }));
+      styleHead(ws.getRow(1)); return ws;
+    };
+    const dep = mk('Deposits', [['Date', 13, DATE_FMT], ['Depositor', 26], ['Amount', 16, MONEY_FMT]]);
+    ents.filter(e => e.type === 'deposit').forEach(e => dep.addRow([xDate(e.date), e.name, e.amount]));
+    const wd = mk('Withdrawals', [['Date', 13, DATE_FMT], ['Amount', 16, MONEY_FMT], ['Notes', 44]]);
+    ents.filter(e => e.type === 'withdrawal').forEach(e => wd.addRow([xDate(e.date), e.amount, e.notes || '']));
+    const fe = mk('Fees', [['Date', 13, DATE_FMT], ['Fee type', 28], ['Amount', 16, MONEY_FMT]]);
+    ents.filter(e => e.type === 'fee').forEach(e => fe.addRow([xDate(e.date), e.feeType, e.amount]));
+    const it = mk('Interest', [['Date', 13, DATE_FMT], ['Account', 18], ['Amount', 16, MONEY_FMT]]);
+    ents.filter(e => e.type === 'interest').forEach(e => it.addRow([xDate(e.date), ACC[e.account], e.amount]));
+    const tr = mk('Transfers', [['Date', 13, DATE_FMT], ['From', 18], ['To', 18], ['Amount', 16, MONEY_FMT], ['Notes', 36]]);
+    ents.filter(e => e.type === 'transfer').forEach(e => tr.addRow([xDate(e.date), ACC[e.from], ACC[e.to], e.amount, e.notes || '']));
+
+    const dp = mk('Depositors', [['Name', 24], ['Starting stake', 16, MONEY_FMT], ['Deposited', 16, MONEY_FMT], ['Share of withdrawals', 20, MONEY_FMT], ['Current stake', 16, MONEY_FMT], ['Interest earned', 16, MONEY_FMT], ['Stake plus interest', 19, MONEY_FMT], ['Share of stakes', 15, '0.0%']]);
+    c.people.forEach(p => dp.addRow([p.name, r2(p.start), r2(p.deposited), r2(p.withdrawn), r2(p.stake), r2(p.interest), r2(p.stake + p.interest), c.stakesTotal > 0 ? Math.max(p.stake, 0) / c.stakesTotal : 0]));
+    const dn = dp.rowCount + 2;
+    dp.getCell('A' + dn).value = 'Interest is split in proportion to each person’s stake on each payment date. Withdrawals reduce everyone’s stake proportionally. Fees don’t affect stakes. Figures calculated by the Bhadela fund app.';
+    dp.getCell('A' + dn).font = { italic: true, color: { argb: 'FF5B6F69' } };
+
+    const sm = wb.addWorksheet('Summary');
+    sm.columns = [{ width: 30 }, { width: 18 }, { width: 18 }, { width: 18 }, { width: 18 }, { width: 18 }, { width: 18 }, { width: 18 }, { width: 18 }];
+    const T = (addr, v, opt = {}) => { const cell = sm.getCell(addr); cell.value = v; if (opt.fmt) cell.numFmt = opt.fmt; if (opt.bold) cell.font = { bold: true }; return cell; };
+    const F = (addr, f, result) => T(addr, { formula: f, result: r2(result) }, { fmt: MONEY_FMT });
+    T('A1', 'Bhadela fund summary', {}).font = { bold: true, size: 14 };
+    T('A2', 'Exported ' + fmtDate(today())).font = { italic: true, color: { argb: 'FF5B6F69' } };
+    T('A3', 'Opening balances', { bold: true });
+    T('A4', 'Start date'); T('B4', xDate(state.setup.date), { fmt: DATE_FMT });
+    T('A5', 'Main'); T('B5', state.setup.main, { fmt: MONEY_FMT });
+    T('A6', '7 day notice'); T('B6', state.setup.d7, { fmt: MONEY_FMT });
+    T('A7', '30 day notice'); T('B7', state.setup.d30, { fmt: MONEY_FMT });
+    const tot = k => sum(state.entries.filter(e => e.type === k).map(e => +e.amount));
+    T('A9', 'Current balances', { bold: true });
+    T('A10', 'Main'); F('B10', 'B5+B16-B17-B18-SUMIF(Transfers!B:B,"Main",Transfers!D:D)+SUMIF(Transfers!C:C,"Main",Transfers!D:D)', c.bal.main);
+    T('A11', '7 day notice'); F('B11', 'B6+B20-SUMIF(Transfers!B:B,"7 day notice",Transfers!D:D)+SUMIF(Transfers!C:C,"7 day notice",Transfers!D:D)', c.bal.d7);
+    T('A12', '30 day notice'); F('B12', 'B7+B21-SUMIF(Transfers!B:B,"30 day notice",Transfers!D:D)+SUMIF(Transfers!C:C,"30 day notice",Transfers!D:D)', c.bal.d30);
+    T('A13', 'Total balance', { bold: true }); F('B13', 'SUM(B10:B12)', c.total).font = { bold: true };
+    T('A15', 'Totals to date', { bold: true });
+    T('A16', 'Deposits'); F('B16', 'SUM(Deposits!C:C)', tot('deposit'));
+    T('A17', 'Withdrawals'); F('B17', 'SUM(Withdrawals!B:B)', tot('withdrawal'));
+    T('A18', 'Fees'); F('B18', 'SUM(Fees!C:C)', tot('fee'));
+    T('A19', 'Interest'); F('B19', 'SUM(Interest!C:C)', c.interestTotal);
+    T('A20', 'Interest, 7 day notice'); F('B20', 'SUMIF(Interest!B:B,"7 day notice",Interest!C:C)', c.interestBy.d7);
+    T('A21', 'Interest, 30 day notice'); F('B21', 'SUMIF(Interest!B:B,"30 day notice",Interest!C:C)', c.interestBy.d30);
+    T('A22', 'Net movement'); F('B22', 'B16+B19-B17-B18', tot('deposit') + c.interestTotal - tot('withdrawal') - tot('fee'));
+    T('A23', 'Deposits minus withdrawals (stakes)'); T('B23', r2(c.stakesTotal), { fmt: MONEY_FMT });
+    T('A24', 'Stakes plus interest'); T('B24', r2(c.stakesTotal + c.interestTotal), { fmt: MONEY_FMT });
+
+    const hr = 26;
+    T('A' + hr, 'Month by month', { bold: true });
+    const heads = ['Month', 'Deposits', 'Withdrawals', 'Fees', 'Interest', 'Main at month end', '7 day at month end', '30 day at month end', 'Total at month end'];
+    const hrow = sm.getRow(hr + 1); heads.forEach((h, i) => hrow.getCell(i + 1).value = h); styleHead(hrow);
+    const months = []; let y = +state.setup.date.slice(0, 4), m = +state.setup.date.slice(5, 7);
+    const endYM = [today().slice(0, 7), ...state.entries.map(e => e.date.slice(0, 7))].sort().pop();
+    while ((y + '-' + pad(m)) <= endYM) { months.push(y + '-' + pad(m)); m++; if (m > 12) { m = 1; y++; } }
+    const flow = (type, ym) => sum(state.entries.filter(e => e.type === type && e.date.startsWith(ym)).map(e => +e.amount));
+    months.forEach((ym, i) => {
+      const r = hr + 2 + i, row = sm.getRow(r);
+      row.getCell(1).value = xDate(ym + '-01'); row.getCell(1).numFmt = 'mmm yyyy';
+      const range = (sh, sumCol, dateCol) => `SUMIFS(${sh}!${sumCol}:${sumCol},${sh}!${dateCol}:${dateCol},">="&A${r},${sh}!${dateCol}:${dateCol},"<"&EDATE(A${r},1))`;
+      const fset = (col, f, res) => { const cell = row.getCell(col); cell.value = { formula: f, result: r2(res) }; cell.numFmt = MONEY_FMT; };
+      fset(2, range('Deposits', 'C', 'A'), flow('deposit', ym));
+      fset(3, range('Withdrawals', 'B', 'A'), flow('withdrawal', ym));
+      fset(4, range('Fees', 'C', 'A'), flow('fee', ym));
+      fset(5, range('Interest', 'C', 'A'), flow('interest', ym));
+      const end = ym + '-31';
+      const pt = [...c.series].reverse().find(p => p.date <= end) || c.series[0];
+      [pt.main, pt.d7, pt.d30, pt.total].forEach((v, j) => { const cell = row.getCell(6 + j); cell.value = r2(v); cell.numFmt = MONEY_FMT; });
+    });
+
+    wb.views = [{ activeTab: 6 }];
+    const buf = await wb.xlsx.writeBuffer();
+    const name = `Transactions_${today()}.xlsx`;
+    const blob = new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    state.lastExport = today(); state.dirty = false; persist();
+    closeSheet(); render();
+    toast('Exported ' + name + ' to your Downloads');
+  } catch (err) {
+    console.error(err); toast('The export didn’t finish. Try again.');
+  }
+}
+
+async function importExcel(file) {
+  try { await loadExcelLib(); } catch (e) { toast('The Excel tool didn’t load. Open the app once with internet, then try again.'); return; }
+  try {
+    const wb = new ExcelJS.Workbook();
+    await wb.xlsx.load(await file.arrayBuffer());
+    const need = ['Deposits', 'Withdrawals', 'Fees', 'Interest', 'Transfers', 'Summary'];
+    if (need.some(n => !wb.getWorksheet(n))) { toast('This file isn’t a Bhadela fund export. Choose a file named Transactions_ followed by a date.'); return; }
+    const val = cell => { let v = cell.value; if (v && typeof v === 'object' && !(v instanceof Date)) { if ('result' in v) v = v.result; else if (v.richText) v = v.richText.map(t => t.text).join(''); else if ('text' in v) v = v.text; } return v; };
+    const iso = v => v instanceof Date ? v.toISOString().slice(0, 10) : typeof v === 'number' ? new Date(Math.round((v - 25569) * 864e5)).toISOString().slice(0, 10) : (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}/.test(v)) ? v.slice(0, 10) : null;
+    const num = v => { const n = typeof v === 'number' ? v : parseFloat(String(v ?? '').replace(/[^0-9.\-]/g, '')); return isFinite(n) ? r2(n) : 0; };
+    const fromLabel = Object.fromEntries(Object.entries(ACC).map(([k, v]) => [v.toLowerCase(), k]));
+    const rows = (name, fn) => { wb.getWorksheet(name).eachRow((row, i) => { if (i === 1) return; const cells = [1, 2, 3, 4, 5].map(c => val(row.getCell(c))); fn(cells); }); };
+    const entries = []; let n = 0; const add = e => { if (e.date && e.amount > 0) entries.push({ ...e, id: uid() + n, created: Date.now() + n++ }); };
+    rows('Deposits', ([d, name, amt]) => add({ type: 'deposit', date: iso(d), name: String(name ?? '').trim() || 'Unknown', amount: num(amt) }));
+    rows('Withdrawals', ([d, amt, notes]) => add({ type: 'withdrawal', date: iso(d), amount: num(amt), notes: String(notes ?? '').trim() || 'Withdrawal' }));
+    rows('Fees', ([d, ft, amt]) => add({ type: 'fee', date: iso(d), feeType: String(ft ?? '').trim() || 'Fee', amount: num(amt) }));
+    rows('Interest', ([d, acc, amt]) => add({ type: 'interest', date: iso(d), account: fromLabel[String(acc ?? '').toLowerCase()] === 'd30' ? 'd30' : 'd7', amount: num(amt) }));
+    rows('Transfers', ([d, f, t, amt, notes]) => { const from = fromLabel[String(f ?? '').toLowerCase()], to = fromLabel[String(t ?? '').toLowerCase()]; if (from && to && from !== to) add({ type: 'transfer', date: iso(d), from, to, amount: num(amt), ...(notes ? { notes: String(notes) } : {}) }); });
+    const sm = wb.getWorksheet('Summary');
+    const setup = { date: iso(val(sm.getCell('B4'))) || entries.map(e => e.date).sort()[0] || today(), main: num(val(sm.getCell('B5'))), d7: num(val(sm.getCell('B6'))), d30: num(val(sm.getCell('B7'))), stakes: [] };
+    const dp = wb.getWorksheet('Depositors');
+    if (dp) dp.eachRow((row, i) => { if (i === 1) return; const name = val(row.getCell(1)), st = num(val(row.getCell(2))); if (name && typeof name === 'string' && st > 0 && name.length < 80) setup.stakes.push({ name: name.trim(), amount: st }); });
+    const feeTypes = [...new Set([...DEFAULT_FEES, ...entries.filter(e => e.type === 'fee').map(e => e.feeType)])];
+    if (state && !confirm(`Replace everything on this phone with the backup? It has ${entries.length} entries starting ${fmtDate(setup.date)}.`)) return;
+    state = { setup, entries, feeTypes, lastExport: today(), dirty: false };
+    persist(); closeSheet(); tab = 'overview'; render();
+    toast(`Restored ${entries.length} entries`);
+  } catch (err) {
+    console.error(err); toast('That file couldn’t be read. Choose an .xlsx file exported by this app.');
+  }
+}
+
+/* ---------- Misc ---------- */
+let toastTimer;
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 3200); }
+
+$$('#tabs button').forEach(b => b.onclick = () => setTab(b.dataset.tab));
+$('#fab').onclick = () => openEntry(null);
+$('#btnSettings').onclick = openSettings;
+$('#importFile').onchange = ev => { const f = ev.target.files[0]; ev.target.value = ''; if (f) importExcel(f); };
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => state && render());
+
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
+render();
+</script>
+</body>
+</html>
