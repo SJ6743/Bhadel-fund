@@ -69,6 +69,9 @@ section.block > h2{font-size:1.05rem;font-weight:680;margin:0 0 10px 4px}
 .kv{display:flex;justify-content:space-between;gap:12px;padding:3px 0;font-size:.95rem}
 .kv b{font-weight:640}
 .hint{font-size:.88rem;color:var(--muted);margin:8px 2px 0}
+.how{margin-top:10px;background:var(--sunk);border-radius:var(--radius-sm);padding:10px 14px}
+.how summary{cursor:pointer;font-weight:600;font-size:.95rem;padding:2px 0}
+.how[open] summary{margin-bottom:6px}
 .split{display:flex;height:10px;border-radius:5px;overflow:hidden;gap:2px;margin:10px 0 4px;background:var(--sunk)}
 .banner{margin-top:16px;background:color-mix(in srgb,var(--gold) 16%,var(--surface));border:1px solid color-mix(in srgb,var(--gold) 45%,var(--line));border-radius:var(--radius);padding:12px 14px;display:flex;gap:12px;align-items:center;justify-content:space-between}
 .banner p{margin:0;font-size:.93rem}
@@ -262,6 +265,59 @@ function compute(st) {
   return { bal, total: bal.main + bal.d7 + bal.d30, people: list, stakesTotal, fees, interestTotal, interestBy, unallocated, series, negatives };
 }
 
+/* ---------- Fund limits ---------- */
+const LIM_DEFAULT = { startBase: 6000, buffer: 5, payPct: 25, borrowPct: 5 };
+const limSettings = () => ({ ...LIM_DEFAULT, ...((state && state.limits) || {}) });
+function monthEnd(ym) { const [y, m] = ym.split('-').map(Number); return ym + '-' + pad(new Date(Date.UTC(y, m, 0)).getUTCDate()); }
+function addMonths(iso, n) { const [y, m, d] = iso.split('-').map(Number); const first = new Date(Date.UTC(y, m - 1 + n, 1)); const last = new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + 1, 0)).getUTCDate(); return first.getUTCFullYear() + '-' + pad(first.getUTCMonth() + 1) + '-' + pad(Math.min(d, last)); }
+function totalAt(series, date) { let v = series[0].total; for (const p of series) { if (p.date <= date) v = p.total; else break; } return v; }
+// Time-weighted average of the whole fund's balance between two dates.
+function avgTotal(series, from, to) {
+  const a = dayNum(from), b = dayNum(to);
+  if (b <= a) return totalAt(series, to);
+  let cur = totalAt(series, from), t = a, area = 0;
+  for (const p of series) { const d = dayNum(p.date); if (d <= a) continue; if (d >= b) break; area += cur * (d - t); t = d; cur = p.total; }
+  return (area + cur * (b - t)) / (b - a);
+}
+// Base = average fund balance x (fees / interest) over the last 12 months, plus the buffer.
+function baseCalc(st, series, date) {
+  const L = limSettings(), start = st.setup.date, ready = addMonths(start, 6);
+  if (date < ready) return { base: L.startBase, auto: false, why: 'history', ready };
+  const from = addMonths(date, -12) > start ? addMonths(date, -12) : start;
+  const win = st.entries.filter(e => (e.date > from || (from === start && e.date === start)) && e.date <= date);
+  const fees = sum(win.filter(e => e.type === 'fee').map(e => +e.amount));
+  const interest = sum(win.filter(e => e.type === 'interest').map(e => +e.amount));
+  if (!(fees > 0) || !(interest > 0)) return { base: L.startBase, auto: false, why: 'data', from, to: date };
+  const avg = avgTotal(series, from, date);
+  const raw = avg * fees / interest;
+  return { base: raw * (1 + L.buffer / 100), raw, auto: true, from, to: date, fees, interest, avg, buffer: L.buffer };
+}
+function limitsFor(total, base) { const L = limSettings(); const above = total - base; const room = Math.max(above, 0); return { base, above, payable: room * L.payPct / 100, borrowable: room * L.borrowPct / 100 }; }
+// The base is recalculated at the end of each month and holds until the next month end.
+function limitsTimeline(st, c) {
+  const start = st.setup.date;
+  const lastDate = c.series[c.series.length - 1].date;
+  const end = today() > lastDate ? today() : lastDate;
+  const evals = [{ date: start, calc: baseCalc(st, c.series, start) }];
+  let ym = start.slice(0, 7);
+  for (let guard = 0; guard < 1200; guard++) {
+    const me = monthEnd(ym); if (me > end) break;
+    if (me > start) evals.push({ date: me, calc: baseCalc(st, c.series, me) });
+    ym = addMonths(ym + '-01', 1).slice(0, 7);
+  }
+  const evalOn = d => { let r = evals[0]; for (const e of evals) { if (e.date <= d) r = e; else break; } return r; };
+  const dates = [...new Set([...c.series.map(p => p.date), ...evals.map(e => e.date), end])].filter(d => d >= start && d <= end).sort();
+  const points = dates.map(d => { const tot = totalAt(c.series, d); return { date: d, total: tot, ...limitsFor(tot, evalOn(d).calc.base) }; });
+  const cur = evalOn(end);
+  return { points, evalOn, current: { ...limitsFor(c.total, cur.calc.base), calc: cur.calc, asOf: cur.date } };
+}
+function baseBasis(lt) {
+  const k = lt.current.calc, L = limSettings();
+  if (k.auto) return `Worked out on ${fmtDate(lt.current.asOf)} from your records between ${fmtDate(k.from)} and ${fmtDate(k.to)}, including a ${L.buffer}% buffer. It updates at the end of each month.`;
+  if (k.why === 'history') return `This is your starting base. The app switches to the automatic base at the first month end after ${fmtDate(k.ready)}, when the fund has 6 months of history.`;
+  return 'This is your starting base, because the last 12 months need at least one fee and one interest payment to work out the automatic base.';
+}
+
 /* ---------- Rendering ---------- */
 function destroyCharts() { charts.forEach(c => c.destroy()); charts = []; }
 
@@ -330,6 +386,7 @@ function renderOverview(app, c) {
       <div id="personDetail"><p class="hint">Tap a bar to see that person’s full figures.</p></div>` : `<div class="empty"><strong>No deposits yet</strong>Add a deposit and each person’s stake and interest will show here.</div>`}
     </div>
   </section>
+  ${limitsCard(c)}
   <section class="block">
     <h2>Interest earned</h2>
     <div class="panel">
@@ -357,6 +414,31 @@ function renderOverview(app, c) {
   const seeAll = $('#seeAll'); if (seeAll) seeAll.onclick = () => setTab('entries');
   const re = $('#remindExport'); if (re) re.onclick = exportExcel;
   if (people.length) depositorChart(people, c);
+}
+
+function limitsCard(c) {
+  const lt = limitsTimeline(state, c), cur = lt.current, k = cur.calc, L = limSettings();
+  return `<section class="block">
+    <h2>Fund limits</h2>
+    <div class="panel">
+      <div class="kv"><span>Base amount</span><b class="num">${money(cur.base)}</b></div>
+      <div class="kv"><span>${cur.above >= 0 ? 'Fund above base' : 'Fund below base'}</span><b class="num ${cur.above >= 0 ? 'in' : 'out'}">${money(Math.abs(cur.above))}</b></div>
+      <div class="month" style="margin-top:12px">
+        <div class="panel" style="background:var(--sunk);border:0"><div class="k">Next max payable</div><div class="v num">${money(cur.payable)}</div><div class="k">${L.payPct}% of the amount above base</div></div>
+        <div class="panel" style="background:var(--sunk);border:0"><div class="k">Next max borrowable</div><div class="v num">${money(cur.borrowable)}</div><div class="k">${L.borrowPct}% of the amount above base</div></div>
+      </div>
+      ${cur.above < 0 ? `<p class="hint" style="color:var(--out)">The fund is below its base, so nothing can be paid out or borrowed until it grows past ${money(cur.base)}.</p>` : ''}
+      <p class="hint">${baseBasis(lt)}</p>
+      ${k.auto ? `<details class="how"><summary>How the base is worked out</summary>
+        <div class="kv"><span>Average fund balance</span><b class="num">${money(k.avg)}</b></div>
+        <div class="kv"><span>Fees paid</span><b class="num">${money(k.fees)}</b></div>
+        <div class="kv"><span>Interest earned</span><b class="num">${money(k.interest)}</b></div>
+        <div class="kv"><span>Balance where interest covers fees</span><b class="num">${money(k.raw)}</b></div>
+        <div class="kv"><span>Plus ${L.buffer}% buffer</span><b class="num">${money(k.base)}</b></div>
+        <p class="hint">Average balance × fees ÷ interest gives the balance at which interest would exactly cover fees.</p>
+      </details>` : ''}
+    </div>
+  </section>`;
 }
 
 function depositorChart(people, c) {
@@ -451,6 +533,13 @@ function renderGrowth(app, c) {
   <section class="block">
     <h2>Account balances over time</h2>
     <div class="panel"><div class="chart-box" style="height:260px"><canvas id="balChart" aria-label="Balance of each account over time"></canvas></div></div>
+  </section>
+  <section class="block">
+    <h2>Fund limits over time</h2>
+    <div class="panel">
+      <div class="chart-box" style="height:260px"><canvas id="limChart" aria-label="Base amount, next max payable and next max borrowable over time"></canvas></div>
+      <p class="hint">The base is recalculated at the end of each month. The payable and borrowable limits rise and fall with the total fund, which is shown with the base on the account balances graph.</p>
+    </div>
   </section>`;
   if (posSum > 0) {
     charts.push(new Chart($('#pieChart'), {
@@ -471,13 +560,26 @@ function renderGrowth(app, c) {
     ] },
     options: lineOpts(xMin, xMax)
   }));
+  const lpts = limitsTimeline(state, c).points;
+  const lxy = f => lpts.map(p => ({ x: dayNum(p.date), y: r2(f(p)) }));
   charts.push(new Chart($('#balChart'), {
     type: 'line',
     data: { datasets: [
       { label: 'Total', data: xy(p => p.total), borderColor: cssVar('--ink'), borderDash: [5, 4], stepped: 'after' },
-      ...ACC_KEYS.map(k => ({ label: ACC[k], data: xy(p => p[k]), borderColor: cssVar('--' + k), stepped: 'after' }))
+      ...ACC_KEYS.map(k => ({ label: ACC[k], data: xy(p => p[k]), borderColor: cssVar('--' + k), stepped: 'after' })),
+      { label: 'Base amount', data: lxy(p => p.base), borderColor: cssVar('--out'), borderDash: [2, 3], stepped: 'after' }
     ] },
     options: lineOpts(xMin, xMax)
+  }));
+  const lMin = dayNum(lpts[0].date), lMax = Math.max(dayNum(lpts[lpts.length - 1].date), lMin + 1);
+  charts.push(new Chart($('#limChart'), {
+    type: 'line',
+    data: { datasets: [
+      { label: 'Base amount', data: lxy(p => p.base), borderColor: cssVar('--out'), stepped: 'after' },
+      { label: 'Next max payable', data: lxy(p => p.payable), borderColor: cssVar('--main'), stepped: 'after' },
+      { label: 'Next max borrowable', data: lxy(p => p.borrowable), borderColor: cssVar('--gold'), stepped: 'after' }
+    ] },
+    options: lineOpts(lMin, lMax)
   }));
 }
 
@@ -673,6 +775,16 @@ function openSettings() {
     <button class="btn-ghost" id="editSetup">Edit opening balances and starting stakes</button>
   </div>
   <div class="set-group">
+    <h3>Fund limits</h3>
+    <form id="limForm" novalidate>
+      <label class="field"><span>Starting base (used for the first 6 months)</span><div class="money-in"><input name="startBase" type="number" inputmode="decimal" step="0.01" min="0" value="${limSettings().startBase}"></div></label>
+      <label class="field"><span>Inflation buffer added to the automatic base (%)</span><input name="buffer" type="number" inputmode="decimal" step="0.1" min="0" value="${limSettings().buffer}"></label>
+      <label class="field"><span>Next max payable (% of the amount above base)</span><input name="payPct" type="number" inputmode="decimal" step="0.1" min="0" max="100" value="${limSettings().payPct}"></label>
+      <label class="field"><span>Next max borrowable (% of the amount above base)</span><input name="borrowPct" type="number" inputmode="decimal" step="0.1" min="0" max="100" value="${limSettings().borrowPct}"></label>
+      <button class="btn-ghost" type="submit">Save fund limits</button>
+    </form>
+  </div>
+  <div class="set-group">
     <h3>Fee types</h3>
     <div id="feeList">${state.feeTypes.map((f, i) => `<div class="fee-item"><span>${esc(f)}</span><button class="link" style="padding:4px;color:var(--out)" data-fi="${i}">Remove</button></div>`).join('')}</div>
     <form class="inline" id="feeAdd"><input name="fee" placeholder="New fee type" aria-label="New fee type"><button class="btn" type="submit">Add</button></form>
@@ -689,6 +801,17 @@ function openSettings() {
     body.innerHTML = `<form id="setupEdit" novalidate><div class="sheet-head"><h2>Edit</h2><button type="button" class="icon-btn" id="closeSheet" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>${setupFields(state.setup)}<button class="btn" type="submit">Save opening balances</button></form>`;
     $('#closeSheet').onclick = closeSheet;
     bindSetup($('#setupEdit'), false);
+  };
+  $('#limForm').onsubmit = ev => {
+    ev.preventDefault();
+    const f = ev.target.elements, v = {};
+    for (const k of ['startBase', 'buffer', 'payPct', 'borrowPct']) {
+      const n = parseFloat(f[k].value);
+      if (!(n >= 0)) return toast('Enter a number of zero or more for each fund limit setting.');
+      if (k.endsWith('Pct') && n > 100) return toast('Percentages can’t be more than 100.');
+      v[k] = k === 'startBase' ? r2(n) : n;
+    }
+    state.limits = v; markChanged(); closeSheet(); render(); toast('Fund limits saved');
   };
   $$('[data-fi]', body).forEach(b => b.onclick = () => { state.feeTypes.splice(+b.dataset.fi, 1); persist(); openSettings(); });
   $('#feeAdd').onsubmit = ev => {
@@ -770,9 +893,22 @@ async function exportExcel() {
     T('A23', 'Deposits minus withdrawals (stakes)'); T('B23', r2(c.stakesTotal), { fmt: MONEY_FMT });
     T('A24', 'Stakes plus interest'); T('B24', r2(c.stakesTotal + c.interestTotal), { fmt: MONEY_FMT });
 
+    const lt = limitsTimeline(state, c), L = limSettings(), PCT = '0.0"%"';
+    T('D3', 'Fund limits', { bold: true });
+    T('D4', 'Starting base'); T('E4', L.startBase, { fmt: MONEY_FMT });
+    T('D5', 'Inflation buffer'); T('E5', L.buffer, { fmt: PCT });
+    T('D6', 'Max payable share'); T('E6', L.payPct, { fmt: PCT });
+    T('D7', 'Max borrowable share'); T('E7', L.borrowPct, { fmt: PCT });
+    T('D9', 'Base amount'); T('E9', r2(lt.current.base), { fmt: MONEY_FMT });
+    T('D10', 'Fund above base'); F('E10', 'B13-E9', lt.current.above);
+    T('D11', 'Next max payable', { bold: true }); F('E11', 'MAX(0,E10)*E6/100', lt.current.payable).font = { bold: true };
+    T('D12', 'Next max borrowable', { bold: true }); F('E12', 'MAX(0,E10)*E7/100', lt.current.borrowable).font = { bold: true };
+    T('D13', baseBasis(lt)).font = { italic: true, color: { argb: 'FF5B6F69' } };
+    sm.getColumn(4).width = 24; sm.getColumn(5).width = 18;
+    [10, 11, 12].forEach(i => sm.getColumn(i).width = 20);
     const hr = 26;
     T('A' + hr, 'Month by month', { bold: true });
-    const heads = ['Month', 'Deposits', 'Withdrawals', 'Fees', 'Interest', 'Main at month end', '7 day at month end', '30 day at month end', 'Total at month end'];
+    const heads = ['Month', 'Deposits', 'Withdrawals', 'Fees', 'Interest', 'Main at month end', '7 day at month end', '30 day at month end', 'Total at month end', 'Base at month end', 'Max payable at month end', 'Max borrowable at month end'];
     const hrow = sm.getRow(hr + 1); heads.forEach((h, i) => hrow.getCell(i + 1).value = h); styleHead(hrow);
     const months = []; let y = +state.setup.date.slice(0, 4), m = +state.setup.date.slice(5, 7);
     const endYM = [today().slice(0, 7), ...state.entries.map(e => e.date.slice(0, 7))].sort().pop();
@@ -790,6 +926,8 @@ async function exportExcel() {
       const end = ym + '-31';
       const pt = [...c.series].reverse().find(p => p.date <= end) || c.series[0];
       [pt.main, pt.d7, pt.d30, pt.total].forEach((v, j) => { const cell = row.getCell(6 + j); cell.value = r2(v); cell.numFmt = MONEY_FMT; });
+      const me = monthEnd(ym), lp = [...lt.points].reverse().find(q => q.date <= me) || lt.points[0];
+      [lp.base, lp.payable, lp.borrowable].forEach((v, j) => { const cell = row.getCell(10 + j); cell.value = r2(v); cell.numFmt = MONEY_FMT; });
     });
 
     wb.views = [{ activeTab: 6 }];
@@ -830,7 +968,9 @@ async function importExcel(file) {
     if (dp) dp.eachRow((row, i) => { if (i === 1) return; const name = val(row.getCell(1)), st = num(val(row.getCell(2))); if (name && typeof name === 'string' && st > 0 && name.length < 80) setup.stakes.push({ name: name.trim(), amount: st }); });
     const feeTypes = [...new Set([...DEFAULT_FEES, ...entries.filter(e => e.type === 'fee').map(e => e.feeType)])];
     if (state && !confirm(`Replace everything on this phone with the backup? It has ${entries.length} entries starting ${fmtDate(setup.date)}.`)) return;
-    state = { setup, entries, feeTypes, lastExport: today(), dirty: false };
+    const limits = { ...LIM_DEFAULT };
+    [['startBase', 'E4'], ['buffer', 'E5'], ['payPct', 'E6'], ['borrowPct', 'E7']].forEach(([k, a]) => { const v = val(sm.getCell(a)); if (typeof v === 'number' && v >= 0) limits[k] = v; });
+    state = { setup, entries, feeTypes, lastExport: today(), dirty: false, limits };
     persist(); closeSheet(); tab = 'overview'; render();
     toast(`Restored ${entries.length} entries`);
   } catch (err) {
