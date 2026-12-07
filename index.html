@@ -1116,7 +1116,7 @@ function ghFetch(path, token, opts = {}) {
 function ghError(status, p) {
   if (status === 401) return 'GitHub didn’t accept the access key. It may have expired or been typed wrongly. Create a new one and enter it under Change publishing settings.';
   if (status === 403) return `The access key isn’t allowed to update ${p.repo}. Check it has “Contents: Read and write” permission for that repository.`;
-  if (status === 404) return `GitHub couldn’t find ${p.owner}/${p.repo}. Check the username and repository name, and that the access key includes this repository.`;
+  if (status === 404) return `GitHub couldn’t find ${p.owner}/${p.repo} with this access key. Check the repository exists with exactly that name, and that the key’s Repository access includes ${p.repo}.`;
   return 'GitHub returned an error (' + status + '). Try again in a few minutes.';
 }
 
@@ -1160,26 +1160,31 @@ function openPublishSetup() {
     <label class="field"><span>Fund password</span><input name="password" type="password" autocomplete="new-password" value="${esc(p.password || '')}" required></label>
     <label class="field"><span>Fund password again</span><input name="password2" type="password" autocomplete="new-password" value="${esc(p.password || '')}" required></label>
     <p class="hint" style="margin:-4px 2px 14px">Members enter the fund password in their app. Use at least 10 characters. If you change it, publish again and send members the new password. The access key and password are stored only on this phone.</p>
-    <button class="btn" type="submit">Save and check connection</button>
+    <p id="pubMsg" role="alert" style="margin:0 2px 12px;font-size:.93rem;color:var(--out);min-height:1.2em"></p>
+    <button class="btn" type="submit" id="pubSave">Save and check connection</button>
   </form>`;
   $('#closeSheet').onclick = closeSheet;
   const form = $('#pubForm');
+  const say = m => { $('#pubMsg').textContent = m; };
+  const btn = $('#pubSave');
   form.onsubmit = async ev => {
     ev.preventDefault();
+    $('#pubMsg').textContent = '';
     const f = form.elements;
     const v = { owner: f.owner.value.trim(), repo: f.repo.value.trim(), token: f.token.value.trim(), password: f.password.value };
-    if (!v.owner || !v.repo) return toast('Enter your GitHub username and the data repository name.');
-    if (!v.token) return toast('Enter the GitHub access key.');
-    if (v.password.length < 10) return toast('Use a fund password of at least 10 characters.');
-    if (v.password !== f.password2.value) return toast('The two fund passwords don’t match.');
-    if (!navigator.onLine) return toast('You’re offline. Connect to the internet to check the connection.');
-    toast('Checking the connection…');
+    if (!v.owner || !v.repo) return say('Enter your GitHub username and the data repository name.');
+    if (!v.token) return say('Enter the GitHub access key.');
+    if (v.password.length < 10) return say('Use a fund password of at least 10 characters.');
+    if (v.password !== f.password2.value) return say('The two fund passwords don’t match.');
+    if (!navigator.onLine) return say('You’re offline. Connect to the internet to check the connection.');
+    btn.disabled = true; btn.textContent = 'Checking…';
     try {
       const res = await ghFetch(`/repos/${encodeURIComponent(v.owner)}/${encodeURIComponent(v.repo)}`, v.token);
-      if (!res.ok) return toast(ghError(res.status, v));
+      if (!res.ok) return say(ghError(res.status, v));
       const info = await res.json();
-      if (info.permissions && info.permissions.push === false) return toast(`The access key can read ${v.repo} but can’t update it. Give it “Contents: Read and write” permission.`);
-    } catch (e) { return toast('Couldn’t reach GitHub. Check your internet connection and try again.'); }
+      if (info.permissions && info.permissions.push === false) return say(`The access key can read ${v.repo} but can’t update it. Give it “Contents: Read and write” permission.`);
+    } catch (e) { return say('Couldn’t reach GitHub. Check your internet connection and try again.'); }
+    finally { btn.disabled = false; btn.textContent = 'Save and check connection'; }
     const changedPw = p.password && p.password !== v.password;
     state.publish = { ...p, ...v };
     state.pubDirty = true; persist();
@@ -1200,7 +1205,7 @@ async function shareViewLink() {
 
 /* ---------- Misc ---------- */
 let toastTimer;
-function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 3200); }
+function toast(msg) { const t = $('#toast'); const host = sheet.open ? sheet : document.body; if (t.parentElement !== host) host.appendChild(t); t.textContent = msg; t.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 3200); }
 
 $$('#tabs button').forEach(b => b.onclick = () => setTab(b.dataset.tab));
 $('#fab').onclick = () => tab === 'rules' ? openRule(null) : openEntry(null);

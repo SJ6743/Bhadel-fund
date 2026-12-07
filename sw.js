@@ -1,6 +1,6 @@
 // Bhadela fund service worker: keeps the app working offline.
 // Bump VERSION whenever you upload changed files, so phones pick up the update.
-const VERSION = 'bhadela-fund-v5';
+const VERSION = 'bhadela-fund-v6';
 const FILES = ['./', './index.html', './manifest.json', './lib/chart.umd.min.js', './lib/exceljs.min.js', './icon-192.png', './icon-512.png', './icon-maskable-512.png'];
 
 self.addEventListener('install', e => {
