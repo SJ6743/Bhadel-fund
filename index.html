@@ -226,7 +226,7 @@ function persist() {
   try { localStorage.setItem(KEY, JSON.stringify(state)); }
   catch (e) { toast('This phone could not save the change. Export to Excel now to keep a copy.'); }
 }
-function markChanged() { state.dirty = true; persist(); }
+function markChanged() { state.dirty = true; state.pubDirty = true; persist(); }
 
 /* ---------- Calculations ---------- */
 function sortEntries(entries) {
@@ -373,6 +373,9 @@ function renderOverview(app, c) {
   const recent = sortEntries(state.entries).reverse().slice(0, 10);
   const depositorsTotal = c.stakesTotal + c.interestTotal;
   let reminder = '';
+  if (state.publish && state.publish.token && state.pubDirty) {
+    reminder += `<div class="banner"><p>You have changes members can’t see yet.</p><button class="btn" style="width:auto" id="remindPublish">Publish</button></div>`;
+  }
   if (needsBackupReminder()) {
     const msg = state.lastExport ? `Your last export was ${daysBetween(state.lastExport, today())} days ago. Export a copy so your entries are backed up.` : 'You haven’t exported yet. Export a copy so your entries are backed up.';
     reminder = `<div class="banner"><p>${msg}</p><button class="btn" style="width:auto" id="remindExport">Export</button></div>`;
@@ -428,6 +431,7 @@ function renderOverview(app, c) {
   bindRows(app);
   const seeAll = $('#seeAll'); if (seeAll) seeAll.onclick = () => setTab('entries');
   const re = $('#remindExport'); if (re) re.onclick = exportExcel;
+  const rp = $('#remindPublish'); if (rp) rp.onclick = publishNow;
   if (people.length) depositorChart(people, c);
 }
 
@@ -834,6 +838,18 @@ function openSettings() {
     <div class="stack"><button class="btn" id="doExport">Export to Excel</button><button class="btn-ghost" id="doImport">Restore from an Excel backup</button></div>
   </div>
   <div class="set-group">
+    <h3>Share with members</h3>
+    ${state.publish && state.publish.token ? `
+      <p class="muted" style="margin:0 0 10px">${state.publish.lastPublished ? 'Last published ' + fmtDateTime(state.publish.lastPublished) + '.' : 'Not published yet.'} ${state.pubDirty ? 'You have changes members can’t see yet.' : (state.publish.lastPublished ? 'Members are seeing your latest figures.' : '')}</p>
+      <div class="stack">
+        <button class="btn" id="doPublish">Publish to members</button>
+        <button class="btn-ghost" id="shareView">Share the members’ app link</button>
+        <button class="btn-ghost" id="pubSetup">Change publishing settings</button>
+      </div>` : `
+      <p class="muted" style="margin:0 0 10px">Publish an encrypted summary that members can view in the members’ app. Your individual transactions are never published.</p>
+      <button class="btn-ghost" id="pubSetup">Set up publishing</button>`}
+  </div>
+  <div class="set-group">
     <h3>Opening balances</h3>
     <p class="muted" style="margin:0 0 10px">Started on ${fmtDate(state.setup.date)}.</p>
     <button class="btn-ghost" id="editSetup">Edit opening balances and starting stakes</button>
@@ -860,6 +876,9 @@ function openSettings() {
   </div>`;
   $('#closeSheet').onclick = closeSheet;
   $('#doExport').onclick = exportExcel;
+  $('#pubSetup').onclick = openPublishSetup;
+  const dp = $('#doPublish'); if (dp) dp.onclick = publishNow;
+  const sv = $('#shareView'); if (sv) sv.onclick = shareViewLink;
   $('#doImport').onclick = () => $('#importFile').click();
   $('#editSetup').onclick = () => {
     body.innerHTML = `<form id="setupEdit" novalidate><div class="sheet-head"><h2>Edit</h2><button type="button" class="icon-btn" id="closeSheet" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>${setupFields(state.setup)}<button class="btn" type="submit">Save opening balances</button></form>`;
@@ -1042,12 +1061,141 @@ async function importExcel(file) {
     const rules = [];
     const ru = wb.getWorksheet('Rules');
     if (ru) ru.eachRow((row, i) => { if (i === 1) return; const text = val(row.getCell(2)); if (text && String(text).trim()) rules.push({ id: uid() + i, text: String(text).trim(), updated: iso(val(row.getCell(3))) || today() }); });
-    state = { setup, entries, feeTypes, lastExport: today(), dirty: false, limits, rules };
+    state = { setup, entries, feeTypes, lastExport: today(), dirty: false, limits, rules, publish: state ? state.publish : undefined, pubDirty: true };
     persist(); closeSheet(); tab = 'overview'; render();
     toast(`Restored ${entries.length} entries`);
   } catch (err) {
     console.error(err); toast('That file couldn’t be read. Choose an .xlsx file exported by this app.');
   }
+}
+
+/* ---------- Publishing to members ---------- */
+const DATA_FILE = 'fund.json';
+const fmtDateTime = iso => { const d = new Date(iso); return d.toLocaleDateString('en-ZA', { day: 'numeric', month: 'short', year: 'numeric' }) + ', ' + pad(d.getHours()) + ':' + pad(d.getMinutes()); };
+const defaultOwner = () => location.hostname.endsWith('.github.io') ? location.hostname.split('.')[0] : '';
+const viewLink = () => new URL('view/', location.href).href;
+
+function bufToB64(buf) { const b = new Uint8Array(buf); let s = ''; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000)); return btoa(s); }
+async function deriveKey(password, salt, iter) {
+  const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations: iter, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+}
+async function encryptJSON(obj, password) {
+  const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12)), iter = 310000;
+  const key = await deriveKey(password, salt, iter);
+  const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(JSON.stringify(obj)));
+  return { format: 'bhadela-fund-encrypted', v: 1, kdf: 'PBKDF2-SHA256', iter, salt: bufToB64(salt), iv: bufToB64(iv), data: bufToB64(ct) };
+}
+
+// Only calculated figures, graph data and rules are published. No individual transactions, names of fees or withdrawal reasons.
+function buildSnapshot() {
+  const c = compute(state), lt = limitsTimeline(state, c), k = lt.current.calc;
+  const R = o => Object.fromEntries(Object.entries(o).map(([a, b]) => [a, typeof b === 'number' ? r2(b) : b]));
+  return {
+    kind: 'bhadela-fund-snapshot', v: 1, published: new Date().toISOString(), setupDate: state.setup.date,
+    bal: R(c.bal), total: r2(c.total),
+    people: c.people.map(p => R({ name: p.name, start: p.start, deposited: p.deposited, withdrawn: p.withdrawn, stake: p.stake, interest: p.interest })),
+    stakesTotal: r2(c.stakesTotal), interestTotal: r2(c.interestTotal), interestBy: R(c.interestBy), unallocated: r2(c.unallocated),
+    series: c.series.map(p => R({ date: p.date, main: p.main, d7: p.d7, d30: p.d30, total: p.total, stakes: p.stakes, withInterest: p.withInterest })),
+    limits: {
+      settings: limSettings(),
+      current: { ...R({ base: lt.current.base, above: lt.current.above, payable: lt.current.payable, borrowable: lt.current.borrowable }), asOf: lt.current.asOf, auto: !!k.auto, basis: baseBasis(lt),
+        calc: k.auto ? R({ avg: k.avg, fees: k.fees, interest: k.interest, raw: k.raw, from: k.from, to: k.to }) : null },
+      points: lt.points.map(p => R({ date: p.date, total: p.total, base: p.base, payable: p.payable, borrowable: p.borrowable }))
+    },
+    rules: (state.rules || []).map(r => ({ text: r.text, updated: r.updated }))
+  };
+}
+
+function ghFetch(path, token, opts = {}) {
+  return fetch('https://api.github.com' + path, {
+    ...opts, cache: 'no-store',
+    headers: { 'Accept': 'application/vnd.github+json', 'Authorization': 'Bearer ' + token, 'X-GitHub-Api-Version': '2022-11-28', ...(opts.body ? { 'Content-Type': 'application/json' } : {}) }
+  });
+}
+function ghError(status, p) {
+  if (status === 401) return 'GitHub didn’t accept the access key. It may have expired or been typed wrongly. Create a new one and enter it under Change publishing settings.';
+  if (status === 403) return `The access key isn’t allowed to update ${p.repo}. Check it has “Contents: Read and write” permission for that repository.`;
+  if (status === 404) return `GitHub couldn’t find ${p.owner}/${p.repo}. Check the username and repository name, and that the access key includes this repository.`;
+  return 'GitHub returned an error (' + status + '). Try again in a few minutes.';
+}
+
+let publishing = false;
+async function publishNow() {
+  const p = state.publish;
+  if (!p || !p.token) return openPublishSetup();
+  if (publishing) return;
+  if (!navigator.onLine) return toast('You’re offline. Connect to the internet to publish.');
+  publishing = true; toast('Publishing…');
+  try {
+    const env = await encryptJSON(buildSnapshot(), p.password);
+    const content = btoa(JSON.stringify(env));
+    const path = `/repos/${encodeURIComponent(p.owner)}/${encodeURIComponent(p.repo)}/contents/${DATA_FILE}`;
+    const put = async () => {
+      let sha;
+      const g = await ghFetch(path, p.token);
+      if (g.status === 200) sha = (await g.json()).sha;
+      else if (g.status !== 404) throw new Error(ghError(g.status, p));
+      return ghFetch(path, p.token, { method: 'PUT', body: JSON.stringify({ message: 'Publish fund update', content, ...(sha ? { sha } : {}) }) });
+    };
+    let res = await put();
+    if (res.status === 409 || res.status === 422) res = await put();
+    if (!res.ok) throw new Error(ghError(res.status, p));
+    state.publish.lastPublished = new Date().toISOString(); state.pubDirty = false; persist();
+    if (sheet.open) openSettings(); render();
+    toast('Published. Members see it next time they open their app.');
+  } catch (err) {
+    console.error(err);
+    toast(err && err.message && !/fetch|network/i.test(err.message) ? err.message : 'Publishing didn’t work. Check your internet connection and try again.');
+  } finally { publishing = false; }
+}
+
+function openPublishSetup() {
+  const p = state.publish || {};
+  $('#sheetBody').innerHTML = `<form id="pubForm" novalidate>
+    <div class="sheet-head"><h2>Publishing settings</h2><button type="button" class="icon-btn" id="closeSheet" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <label class="field"><span>GitHub username</span><input name="owner" autocomplete="off" autocapitalize="none" value="${esc(p.owner || defaultOwner())}" required></label>
+    <label class="field"><span>Data repository</span><input name="repo" autocomplete="off" autocapitalize="none" value="${esc(p.repo || 'bhadela-data')}" required></label>
+    <label class="field"><span>GitHub access key</span><input name="token" type="password" autocomplete="off" value="${esc(p.token || '')}" placeholder="github_pat_…" required></label>
+    <label class="field"><span>Fund password</span><input name="password" type="password" autocomplete="new-password" value="${esc(p.password || '')}" required></label>
+    <label class="field"><span>Fund password again</span><input name="password2" type="password" autocomplete="new-password" value="${esc(p.password || '')}" required></label>
+    <p class="hint" style="margin:-4px 2px 14px">Members enter the fund password in their app. Use at least 10 characters. If you change it, publish again and send members the new password. The access key and password are stored only on this phone.</p>
+    <button class="btn" type="submit">Save and check connection</button>
+  </form>`;
+  $('#closeSheet').onclick = closeSheet;
+  const form = $('#pubForm');
+  form.onsubmit = async ev => {
+    ev.preventDefault();
+    const f = form.elements;
+    const v = { owner: f.owner.value.trim(), repo: f.repo.value.trim(), token: f.token.value.trim(), password: f.password.value };
+    if (!v.owner || !v.repo) return toast('Enter your GitHub username and the data repository name.');
+    if (!v.token) return toast('Enter the GitHub access key.');
+    if (v.password.length < 10) return toast('Use a fund password of at least 10 characters.');
+    if (v.password !== f.password2.value) return toast('The two fund passwords don’t match.');
+    if (!navigator.onLine) return toast('You’re offline. Connect to the internet to check the connection.');
+    toast('Checking the connection…');
+    try {
+      const res = await ghFetch(`/repos/${encodeURIComponent(v.owner)}/${encodeURIComponent(v.repo)}`, v.token);
+      if (!res.ok) return toast(ghError(res.status, v));
+      const info = await res.json();
+      if (info.permissions && info.permissions.push === false) return toast(`The access key can read ${v.repo} but can’t update it. Give it “Contents: Read and write” permission.`);
+    } catch (e) { return toast('Couldn’t reach GitHub. Check your internet connection and try again.'); }
+    const changedPw = p.password && p.password !== v.password;
+    state.publish = { ...p, ...v };
+    state.pubDirty = true; persist();
+    openSettings();
+    toast(changedPw ? 'Saved. Publish now, then send members the new password.' : 'Connected to GitHub. You can publish now.');
+  };
+  if (!sheet.open) sheet.showModal();
+}
+
+async function shareViewLink() {
+  const url = viewLink();
+  const text = `Bhadela fund members’ app: ${url}\nOpen it in Chrome (Android) or Safari (iPhone), add it to your home screen, and enter the fund password I sent you.`;
+  try {
+    if (navigator.share) { await navigator.share({ title: 'Bhadela fund', text }); return; }
+    await navigator.clipboard.writeText(text); toast('Link copied. Paste it into WhatsApp to send it.');
+  } catch (e) { if (e && e.name !== 'AbortError') toast(url); }
 }
 
 /* ---------- Misc ---------- */
