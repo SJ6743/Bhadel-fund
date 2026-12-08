@@ -1,0 +1,496 @@
+<!doctype html>
+<html lang="en-ZA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#173a33">
+<title>Bhadela fund</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="../icon-192.png">
+<link rel="apple-touch-icon" href="../icon-512.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Bhadela fund">
+<style>
+:root{
+  color-scheme: light;
+  --bg:#eaf0ed; --surface:#ffffff; --sunk:#f3f7f5; --ink:#152b26; --muted:#5b6f69; --line:#d3ddd8;
+  --brand:#173a33; --on-brand:#f2f7f5;
+  --main:#2563a6; --d7:#178a6b; --d30:#8a4fb0; --gold:#c48a0e;
+  --in:#178a6b; --out:#c2453a; --focus:#2563a6;
+  --radius-lg:22px; --radius:14px; --radius-sm:9px;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    color-scheme: dark;
+    --bg:#0d1715; --surface:#15231f; --sunk:#1b2b27; --ink:#e3eeea; --muted:#97aca5; --line:#2a3d38;
+    --brand:#0f2a24; --on-brand:#e3eeea;
+    --main:#6ea8e8; --d7:#45c19c; --d30:#c08be0; --gold:#e6b23f;
+    --in:#45c19c; --out:#f0776b; --focus:#6ea8e8;
+  }
+}
+*{box-sizing:border-box}
+:root{padding-top:env(safe-area-inset-top,0px)}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;-webkit-tap-highlight-color:transparent;padding-bottom:calc(150px + env(safe-area-inset-bottom,0px))}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.num{font-variant-numeric:tabular-nums}
+.muted{color:var(--muted)}
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--brand);color:var(--on-brand);display:flex;align-items:center;justify-content:space-between;padding:14px 18px}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--brand);z-index:10}
+.top h1{margin:0;font-size:1.15rem;font-weight:650;letter-spacing:.01em}
+.icon-btn{background:none;border:0;padding:8px;border-radius:50%;cursor:pointer;display:grid;place-items:center;color:inherit}
+.icon-btn svg{width:24px;height:24px}
+main{max-width:560px;margin:0 auto;padding:0 14px}
+
+/* Hero */
+.hero{background:var(--brand);color:var(--on-brand);margin:0 -14px;padding:6px 22px 26px;border-radius:0 0 var(--radius-lg) var(--radius-lg)}
+.hero .label{opacity:.75;font-size:.92rem}
+.hero .total{font-size:2.6rem;font-weight:720;line-height:1.1;margin:2px 0 16px;letter-spacing:-.01em}
+.strip{display:flex;height:14px;border-radius:7px;overflow:hidden;background:rgba(255,255,255,.12);gap:2px}
+.strip span{display:block;height:100%}
+.accts{display:grid;gap:8px;margin-top:16px}
+.acct{display:flex;align-items:center;gap:10px}
+.acct .dot{width:11px;height:11px;border-radius:3px;flex:none}
+.acct .name{flex:1}
+.acct .amt{font-weight:600}
+
+section.block{margin-top:22px}
+section.block > h2{font-size:1.05rem;font-weight:680;margin:0 0 10px 4px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:16px}
+.month{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.month .panel{padding:14px}
+.month .k{font-size:.9rem;color:var(--muted)}
+.month .v{font-size:1.35rem;font-weight:680;margin-top:2px}
+.in{color:var(--in)} .out{color:var(--out)}
+.net{margin-top:10px;font-size:.95rem;color:var(--muted)}
+.chart-box{position:relative;width:100%}
+.legend{display:grid;gap:8px;margin-top:12px}
+.detail{margin-top:12px;background:var(--sunk);border-radius:var(--radius-sm);padding:12px 14px}
+.detail h3{margin:0 0 6px;font-size:1rem}
+.kv{display:flex;justify-content:space-between;gap:12px;padding:3px 0;font-size:.95rem}
+.kv b{font-weight:640}
+.hint{font-size:.88rem;color:var(--muted);margin:8px 2px 0}
+.how{margin-top:10px;background:var(--sunk);border-radius:var(--radius-sm);padding:10px 14px}
+.how summary{cursor:pointer;font-weight:600;font-size:.95rem;padding:2px 0}
+.how[open] summary{margin-bottom:6px}
+.split{display:flex;height:10px;border-radius:5px;overflow:hidden;gap:2px;margin:10px 0 4px;background:var(--sunk)}
+.banner{margin-top:16px;background:color-mix(in srgb,var(--gold) 16%,var(--surface));border:1px solid color-mix(in srgb,var(--gold) 45%,var(--line));border-radius:var(--radius);padding:12px 14px;display:flex;gap:12px;align-items:center;justify-content:space-between}
+.banner p{margin:0;font-size:.93rem}
+
+/* Entries */
+.list{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
+.row{display:flex;align-items:center;gap:12px;padding:12px 14px;border:0;border-top:1px solid var(--line);background:none;width:100%;text-align:left;cursor:pointer}
+.row:first-child{border-top:0}
+.row:active{background:var(--sunk)}
+.badge{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;flex:none;font-weight:700;font-size:.95rem;color:#fff}
+.t-deposit{background:var(--in)} .t-withdrawal{background:var(--out)} .t-fee{background:#7b7f86} .t-interest{background:var(--gold)} .t-transfer{background:var(--main)}
+.row .mid{flex:1;min-width:0}
+.row .title{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .sub{font-size:.86rem;color:var(--muted)}
+.row .amt{font-weight:650;white-space:nowrap}
+.month-h{font-size:.95rem;font-weight:650;color:var(--muted);margin:18px 4px 8px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:16px 2px 4px;scrollbar-width:none}
+.chip{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:7px 14px;white-space:nowrap;cursor:pointer;font-size:.92rem}
+.chip[aria-pressed="true"]{background:var(--brand);color:var(--on-brand);border-color:var(--brand)}
+.empty{text-align:center;padding:36px 18px;color:var(--muted)}
+.empty strong{display:block;color:var(--ink);font-size:1.05rem;margin-bottom:4px}
+.link{background:none;border:0;color:var(--main);font-weight:600;padding:12px 4px;cursor:pointer}
+
+/* Nav + FAB */
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--surface);border-top:1px solid var(--line);display:flex;justify-content:center;padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px))}
+.tabs button{flex:1;max-width:180px;background:none;border:0;padding:10px 6px;border-radius:12px;cursor:pointer;color:var(--muted);font-weight:600;font-size:.95rem}
+.tabs button[aria-current="page"]{color:var(--ink);background:var(--sunk)}
+#fab{position:fixed;z-index:7;right:max(16px,calc(50% - 264px));bottom:calc(72px + env(safe-area-inset-bottom,0px));background:var(--brand);color:var(--on-brand);border:0;border-radius:16px;padding:14px 20px;font-weight:650;box-shadow:0 6px 18px rgba(10,30,25,.28);cursor:pointer}
+@media (prefers-color-scheme: dark){#fab{background:var(--d7);color:#06231b}}
+
+/* Forms + sheet */
+dialog{border:0;padding:0;width:100%;max-width:560px;margin:auto auto 0;border-radius:var(--radius-lg) var(--radius-lg) 0 0;background:var(--surface);color:var(--ink);max-height:92vh}
+dialog::backdrop{background:rgba(5,15,12,.5)}
+.sheet{padding:18px 18px calc(22px + env(safe-area-inset-bottom,0px))}
+.sheet-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.sheet-head h2{margin:0;font-size:1.2rem}
+.seg{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+.seg label{flex:none}
+.seg input{position:absolute;opacity:0;pointer-events:none}
+.seg span{display:block;border:1px solid var(--line);border-radius:999px;padding:8px 14px;cursor:pointer;font-weight:600;font-size:.93rem}
+.seg input:checked + span{background:var(--brand);color:var(--on-brand);border-color:var(--brand)}
+.seg input:focus-visible + span{outline:3px solid var(--focus);outline-offset:2px}
+@media (prefers-color-scheme: dark){.seg input:checked + span,.chip[aria-pressed="true"]{background:var(--d7);color:#06231b;border-color:var(--d7)}}
+.field{display:block;margin-bottom:14px}
+.field > span{display:block;font-size:.9rem;font-weight:600;margin-bottom:5px}
+.field input,.field select,.field textarea{width:100%;background:var(--sunk);border:1px solid var(--line);border-radius:var(--radius-sm);padding:12px;font-size:1rem}
+.field textarea{min-height:70px;resize:vertical}
+.money-in{position:relative}
+.money-in::before{content:"R";position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--muted);font-weight:600}
+.money-in input{padding-left:28px}
+.btn{background:var(--brand);color:var(--on-brand);border:0;border-radius:12px;padding:13px 18px;font-weight:650;cursor:pointer;width:100%}
+@media (prefers-color-scheme: dark){.btn{background:var(--d7);color:#06231b}}
+.btn-ghost{background:none;border:1px solid var(--line);border-radius:12px;padding:12px 16px;font-weight:600;cursor:pointer;width:100%}
+.btn-danger{background:none;border:1px solid var(--out);color:var(--out);border-radius:12px;padding:12px 16px;font-weight:650;cursor:pointer}
+.actions{display:flex;gap:10px;margin-top:6px}
+.actions .btn{flex:1}
+.stake-row{display:grid;grid-template-columns:1fr 130px 40px;gap:8px;align-items:center;margin-bottom:8px}
+.stake-row input{width:100%;background:var(--sunk);border:1px solid var(--line);border-radius:var(--radius-sm);padding:11px}
+.setup{margin-top:18px}
+.setup h2{margin:0 0 4px;font-size:1.3rem}
+.setup h3{margin:22px 0 4px;font-size:1.05rem}
+.setup p{margin:0 0 14px}
+.stack{display:grid;gap:10px}
+.set-group{margin-bottom:22px}
+.set-group h3{margin:0 0 8px;font-size:1rem}
+.fee-item{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.inline{display:flex;gap:8px;margin-top:10px}
+.inline input{flex:1;background:var(--sunk);border:1px solid var(--line);border-radius:var(--radius-sm);padding:11px}
+.inline button{width:auto}
+#toast{position:fixed;left:50%;transform:translateX(-50%) translateY(20px);bottom:calc(140px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:11px 16px;border-radius:12px;font-size:.93rem;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:50;max-width:90vw;text-align:center}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+@media (prefers-reduced-motion: reduce){#toast{transition:none}}
+.hidden{display:none !important}
+.rules{list-style:none;margin:0;padding:0;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
+.rule{display:flex;align-items:stretch;border-top:1px solid var(--line)}
+.rule:first-child{border-top:0}
+.rule-body{flex:1;display:flex;gap:12px;align-items:flex-start;text-align:left;background:none;border:0;padding:14px;cursor:pointer;min-width:0}
+.rule-body:active{background:var(--sunk)}
+.rule-no{flex:none;width:28px;height:28px;border-radius:8px;background:var(--brand);color:var(--on-brand);display:grid;place-items:center;font-weight:700;font-size:.9rem}
+@media (prefers-color-scheme: dark){.rule-no{background:var(--d7);color:#06231b}}
+.rule-text{white-space:pre-wrap;overflow-wrap:anywhere;padding-top:3px}
+.rule-move{display:flex;flex-direction:column;justify-content:center;padding:4px 6px;border-left:1px solid var(--line)}
+.rule-move .icon-btn{padding:6px}
+.rule-move .icon-btn svg{width:20px;height:20px}
+.rule-move .icon-btn:disabled{opacity:.25;cursor:default}
+
+.foot{text-align:center;font-size:.85rem;color:var(--muted);margin:28px 0 0}
+.foot .link{font-size:.85rem;font-weight:500;padding:6px}
+.published{margin-top:14px;font-size:.85rem;opacity:.75}
+.unlock{max-width:420px;margin:40px auto 0;text-align:center}
+.unlock img{border-radius:20px;box-shadow:0 6px 18px rgba(10,30,25,.15)}
+.unlock h2{margin:16px 0 6px;font-size:1.3rem}
+.unlock p{margin:0 0 20px}
+.unlock .field{text-align:left}
+.unlock-msg{color:var(--out);min-height:1.2em;font-size:.93rem;margin:-4px 0 12px !important}
+.spin svg{animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion: reduce){.spin svg{animation:none}}
+body{padding-bottom:calc(90px + env(safe-area-inset-bottom,0px))}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>Bhadela fund</h1>
+  <button id="btnRefresh" class="icon-btn hidden" aria-label="Check for updates">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>
+  </button>
+</header>
+<main id="app"></main>
+<nav class="tabs hidden" id="tabs">
+  <button data-tab="overview" aria-current="page">Overview</button>
+  <button data-tab="growth">Growth</button>
+  <button data-tab="rules">Rules</button>
+</nav>
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="../lib/chart.umd.min.js"></script>
+<script>
+'use strict';
+/* ---------- Constants and helpers ---------- */
+const KEY = 'savings-pool-v1';
+const ACC = { main: 'Main', d7: '7 day notice', d30: '30 day notice' };
+const ACC_KEYS = ['main', 'd7', 'd30'];
+const TYPE_LABEL = { deposit: 'Deposit', withdrawal: 'Withdrawal', fee: 'Fee', interest: 'Interest', transfer: 'Transfer' };
+const TYPE_PLURAL = { deposit: 'Deposits', withdrawal: 'Withdrawals', fee: 'Fees', interest: 'Interest', transfer: 'Transfers' };
+const ORDER = { deposit: 0, withdrawal: 1, transfer: 2, fee: 3, interest: 4 };
+const DIRS = [['main', 'd7'], ['main', 'd30'], ['d7', 'main'], ['d30', 'main']];
+const DEFAULT_FEES = ['Monthly account fee', 'Transaction fee', 'Cash deposit fee', 'Notification fee'];
+
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const r2 = n => Math.round((+n + Number.EPSILON) * 100) / 100;
+const money = n => { const v = r2(n); const s = Math.abs(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); return (v < 0 ? '−' : '') + 'R' + s; };
+const shortMoney = n => { const a = Math.abs(n); const s = a >= 1e6 ? (a / 1e6).toFixed(1) + 'm' : a >= 1e3 ? (a / 1e3).toFixed(a >= 1e4 ? 0 : 1) + 'k' : String(Math.round(a)); return (n < 0 ? '−' : '') + 'R' + s; };
+const pad = n => String(n).padStart(2, '0');
+const today = () => { const d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
+const parseD = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+const fmtDate = s => parseD(s).toLocaleDateString('en-ZA', { day: 'numeric', month: 'short', year: 'numeric' });
+const fmtMonth = ym => parseD(ym + '-01').toLocaleDateString('en-ZA', { month: 'long', year: 'numeric' });
+const dayNum = s => { const [y, m, d] = s.split('-').map(Number); return Date.UTC(y, m - 1, d) / 864e5; };
+const fromDayNum = n => new Date(n * 864e5).toISOString().slice(0, 10);
+const daysBetween = (a, b) => dayNum(b) - dayNum(a);
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const sum = arr => arr.reduce((a, b) => a + b, 0);
+const cssVar = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+
+
+const VKEY = 'bhadela-fund-view-v1';
+const DATA_REPO = 'bhadela-data', DATA_FILE = 'fund.json';
+const params = new URLSearchParams(location.search);
+const OWNER = params.get('owner') || (location.hostname.endsWith('.github.io') ? location.hostname.split('.')[0] : '');
+const fmtDateTime = iso => { const d = new Date(iso); return d.toLocaleDateString('en-ZA', { day: 'numeric', month: 'short', year: 'numeric' }) + ', ' + pad(d.getHours()) + ':' + pad(d.getMinutes()); };
+
+let store = loadStore();     // { password, snap }
+let tab = 'overview', charts = [], busy = false;
+
+function loadStore() { try { return JSON.parse(localStorage.getItem(VKEY) || 'null') || {}; } catch (e) { return {}; } }
+function saveStore() { try { localStorage.setItem(VKEY, JSON.stringify(store)); } catch (e) { /* storage full or blocked: data still shows this session */ } }
+
+/* ---------- Fetch and decrypt ---------- */
+function b64ToBuf(b64) { const s = atob(b64); const u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; }
+async function decryptJSON(env, password) {
+  if (!env || env.format !== 'bhadela-fund-encrypted') throw new Error('format');
+  const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveKey']);
+  const key = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt: b64ToBuf(env.salt), iterations: env.iter, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+  let plain;
+  try { plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64ToBuf(env.iv) }, key, b64ToBuf(env.data)); }
+  catch (e) { const err = new Error('password'); err.code = 'password'; throw err; }
+  return JSON.parse(new TextDecoder().decode(plain));
+}
+async function fetchEnvelope() {
+  if (!OWNER) { const e = new Error('owner'); e.code = 'owner'; throw e; }
+  const api = `https://api.github.com/repos/${encodeURIComponent(OWNER)}/${DATA_REPO}/contents/${DATA_FILE}`;
+  let res;
+  try { res = await fetch(api, { cache: 'no-store', headers: { 'Accept': 'application/vnd.github.raw+json' } }); } catch (e) { res = null; }
+  if (!res || res.status === 403 || res.status === 429) {
+    // GitHub limits how often its API can be asked; fall back to the raw file service.
+    try { res = await fetch(`https://raw.githubusercontent.com/${encodeURIComponent(OWNER)}/${DATA_REPO}/main/${DATA_FILE}?t=${Date.now()}`, { cache: 'no-store' }); } catch (e) { const err = new Error('network'); err.code = 'network'; throw err; }
+  }
+  if (res.status === 404) { const e = new Error('missing'); e.code = 'missing'; throw e; }
+  if (!res.ok) { const e = new Error('http'); e.code = 'network'; throw e; }
+  const text = await res.text();
+  try { return JSON.parse(text); } catch (e) { const err = new Error('format'); err.code = 'format'; throw err; }
+}
+const problem = code => ({
+  owner: 'This link doesn’t say which fund to open. Ask the fund administrator to send the link again.',
+  missing: 'Nothing has been published yet. Ask the fund administrator to publish from their app.',
+  network: 'Couldn’t reach the internet. Check your connection and try again.',
+  format: 'The published file couldn’t be read. Ask the fund administrator to publish again.',
+  password: 'That password didn’t work. Check it with the fund administrator.'
+}[code] || 'Something went wrong. Try again.');
+
+async function unlock(password) {
+  if (busy) return; busy = true;
+  const btn = $('#unlockBtn'); if (btn) { btn.disabled = true; btn.textContent = 'Opening…'; }
+  try {
+    const env = await fetchEnvelope();
+    const snap = await decryptJSON(env, password);
+    store = { password, snap }; saveStore();
+    tab = 'overview'; render();
+  } catch (e) {
+    const msg = $('#unlockMsg'); if (msg) msg.textContent = problem(e.code);
+    if (btn) { btn.disabled = false; btn.textContent = 'Open'; }
+  } finally { busy = false; }
+}
+
+async function refresh(manual) {
+  if (busy || !store.password) return; busy = true;
+  $('#btnRefresh').classList.add('spin');
+  try {
+    const env = await fetchEnvelope();
+    let snap;
+    try { snap = await decryptJSON(env, store.password); }
+    catch (e) { if (e.code === 'password') { store.passwordChanged = true; saveStore(); render(); return; } throw e; }
+    const isNew = !store.snap || snap.published !== store.snap.published;
+    store.snap = snap; delete store.passwordChanged; saveStore();
+    if (isNew) { render(); toast('Updated to the figures published ' + fmtDateTime(snap.published)); }
+    else if (manual) toast('You’re seeing the latest figures.');
+  } catch (e) {
+    if (manual) toast(e.code === 'network' ? 'You’re offline. Showing the figures published ' + fmtDateTime(store.snap.published) + '.' : problem(e.code));
+  } finally { busy = false; $('#btnRefresh').classList.remove('spin'); }
+}
+
+/* ---------- Rendering ---------- */
+function destroyCharts() { charts.forEach(c => c.destroy()); charts = []; }
+function render() {
+  destroyCharts();
+  const app = $('#app');
+  const locked = !store.snap || !!store.passwordChanged;
+  $('#tabs').classList.toggle('hidden', locked);
+  $('#btnRefresh').classList.toggle('hidden', locked);
+  if (locked) return renderUnlock(app);
+  $$('#tabs button').forEach(b => b.setAttribute('aria-current', b.dataset.tab === tab ? 'page' : 'false'));
+  const s = store.snap;
+  if (tab === 'overview') renderOverview(app, s);
+  else if (tab === 'growth') renderGrowth(app, s);
+  else renderRules(app, s);
+  app.insertAdjacentHTML('beforeend', `<p class="foot">Read-only figures published by the fund administrator.<br><button class="link" id="forget">Remove the fund’s data from this phone</button></p>`);
+  $('#forget').onclick = () => { if (confirm('Remove the fund’s figures and password from this phone? You’ll need the password to open the app again.')) { localStorage.removeItem(VKEY); store = {}; render(); } };
+  window.scrollTo(0, 0);
+}
+
+function renderUnlock(app) {
+  const changed = store.passwordChanged;
+  app.innerHTML = `<form class="unlock" id="unlockForm" novalidate>
+    <img src="../icon-192.png" alt="" width="84" height="84">
+    <h2>${changed ? 'The fund password has changed' : 'Welcome to Bhadela fund'}</h2>
+    <p class="muted">${changed ? 'Enter the new password from the fund administrator to see the latest figures.' : 'Enter the fund password from the fund administrator. You only need to do this once on this phone.'}</p>
+    <label class="field"><span>Fund password</span><input name="pw" type="password" autocomplete="current-password" required></label>
+    <p class="unlock-msg" id="unlockMsg" role="alert"></p>
+    <button class="btn" id="unlockBtn" type="submit">Open</button>
+  </form>`;
+  const form = $('#unlockForm');
+  form.onsubmit = ev => { ev.preventDefault(); const pw = form.elements.pw.value; if (!pw) { $('#unlockMsg').textContent = 'Enter the fund password.'; return; } unlock(pw); };
+}
+
+function renderOverview(app, s) {
+  const pos = ACC_KEYS.map(k => Math.max(s.bal[k], 0)); const posSum = sum(pos) || 1;
+  const strip = ACC_KEYS.map((k, i) => pos[i] > 0 ? `<span style="width:${pos[i] / posSum * 100}%;background:var(--${k})"></span>` : '').join('');
+  const people = s.people.filter(p => p.stake > 0.004 || p.interest > 0.004 || p.deposited > 0 || p.start > 0);
+  const iTotal = s.interestBy.d7 + s.interestBy.d30 || 1;
+  const L = s.limits.settings, cur = s.limits.current, k = cur.calc;
+  app.innerHTML = `
+  <div class="hero">
+    <div class="label">Total balance</div>
+    <div class="total num">${money(s.total)}</div>
+    <div class="strip" aria-hidden="true">${strip}</div>
+    <div class="accts">${ACC_KEYS.map(a => `<div class="acct"><span class="dot" style="background:var(--${a})"></span><span class="name">${ACC[a]}</span><span class="amt num">${money(s.bal[a])}</span></div>`).join('')}</div>
+    <div class="published">Published ${fmtDateTime(s.published)}</div>
+  </div>
+  <section class="block">
+    <h2>Depositors</h2>
+    <div class="panel">
+      ${people.length ? `<div class="chart-box" style="height:${Math.max(140, people.length * 46 + 70)}px"><canvas id="depChart" aria-label="Each depositor’s current stake with interest earned"></canvas></div>
+      <div id="personDetail"><p class="hint">Tap a bar to see that person’s full figures.</p></div>` : `<div class="empty"><strong>No deposits yet</strong></div>`}
+    </div>
+  </section>
+  <section class="block">
+    <h2>Fund limits</h2>
+    <div class="panel">
+      <div class="kv"><span>Base amount</span><b class="num">${money(cur.base)}</b></div>
+      <div class="kv"><span>${cur.above >= 0 ? 'Fund above base' : 'Fund below base'}</span><b class="num ${cur.above >= 0 ? 'in' : 'out'}">${money(Math.abs(cur.above))}</b></div>
+      <div class="month" style="margin-top:12px">
+        <div class="panel" style="background:var(--sunk);border:0"><div class="k">Next max payable</div><div class="v num">${money(cur.payable)}</div><div class="k">${L.payPct}% of the amount above base</div></div>
+        <div class="panel" style="background:var(--sunk);border:0"><div class="k">Next max borrowable</div><div class="v num">${money(cur.borrowable)}</div><div class="k">${L.borrowPct}% of the amount above base</div></div>
+      </div>
+      ${cur.above < 0 ? `<p class="hint" style="color:var(--out)">The fund is below its base, so nothing can be paid out or borrowed until it grows past ${money(cur.base)}.</p>` : ''}
+      <p class="hint">${esc(cur.basis)}</p>
+      ${k ? `<details class="how"><summary>How the base is worked out</summary>
+        <div class="kv"><span>Average fund balance</span><b class="num">${money(k.avg)}</b></div>
+        <div class="kv"><span>Fees paid</span><b class="num">${money(k.fees)}</b></div>
+        <div class="kv"><span>Interest earned</span><b class="num">${money(k.interest)}</b></div>
+        <div class="kv"><span>Balance where interest covers fees</span><b class="num">${money(k.raw)}</b></div>
+        <div class="kv"><span>Plus ${L.buffer}% buffer</span><b class="num">${money(cur.base)}</b></div>
+        <p class="hint">Average balance × fees ÷ interest gives the balance at which interest would exactly cover fees.</p>
+      </details>` : ''}
+    </div>
+  </section>
+  <section class="block">
+    <h2>Interest earned</h2>
+    <div class="panel">
+      <div class="kv"><span>Total interest</span><b class="num">${money(s.interestTotal)}</b></div>
+      <div class="split" aria-hidden="true"><span style="width:${s.interestBy.d7 / iTotal * 100}%;background:var(--d7)"></span><span style="width:${s.interestBy.d30 / iTotal * 100}%;background:var(--d30)"></span></div>
+      <div class="acct" style="margin-top:8px"><span class="dot" style="background:var(--d7)"></span><span class="name">7 day notice</span><span class="amt num">${money(s.interestBy.d7)}</span></div>
+      <div class="acct" style="margin-top:6px"><span class="dot" style="background:var(--d30)"></span><span class="name">30 day notice</span><span class="amt num">${money(s.interestBy.d30)}</span></div>
+    </div>
+  </section>`;
+  if (people.length) depositorChart(people, s);
+}
+
+function depositorChart(people, s) {
+  const ink = cssVar('--muted'), grid = cssVar('--line');
+  charts.push(new Chart($('#depChart'), {
+    type: 'bar',
+    data: { labels: people.map(p => p.name), datasets: [
+      { label: 'Current stake', data: people.map(p => Math.max(p.stake, 0)), backgroundColor: cssVar('--main'), borderRadius: 4, stack: 's', maxBarThickness: 28 },
+      { label: 'Interest earned', data: people.map(p => p.interest), backgroundColor: cssVar('--gold'), borderRadius: 4, stack: 's', maxBarThickness: 28 }
+    ] },
+    options: {
+      indexAxis: 'y', responsive: true, maintainAspectRatio: false, animation: { duration: matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 400 },
+      interaction: { mode: 'index', axis: 'y', intersect: false },
+      scales: { x: { stacked: true, beginAtZero: true, grid: { color: grid }, ticks: { color: ink, callback: v => shortMoney(v) } }, y: { stacked: true, grid: { display: false }, ticks: { color: cssVar('--ink'), font: { weight: '600' } } } },
+      plugins: { legend: { position: 'bottom', labels: { color: ink, boxWidth: 12, boxHeight: 12 } }, tooltip: { callbacks: { label: t => ' ' + t.dataset.label + ': ' + money(t.raw) } } },
+      onClick: (ev, els, ch) => { const hit = ch.getElementsAtEventForMode(ev, 'index', { intersect: false, axis: 'y' }, true); if (hit.length) showPerson(people[hit[0].index], s); }
+    }
+  }));
+}
+function showPerson(p, s) {
+  const share = s.stakesTotal > 0 ? Math.max(p.stake, 0) / s.stakesTotal * 100 : 0;
+  $('#personDetail').innerHTML = `<div class="detail"><h3>${esc(p.name)}</h3>
+    ${p.start > 0 ? `<div class="kv"><span>Starting stake</span><b class="num">${money(p.start)}</b></div>` : ''}
+    <div class="kv"><span>Total deposited to date</span><b class="num">${money(p.start + p.deposited)}</b></div>
+    <div class="kv"><span>Share of withdrawals</span><b class="num out">${money(-p.withdrawn)}</b></div>
+    <div class="kv"><span>Current stake</span><b class="num">${money(p.stake)}</b></div>
+    <div class="kv"><span>Interest earned</span><b class="num" style="color:var(--gold)">${money(p.interest)}</b></div>
+    <div class="kv"><span>Stake plus interest</span><b class="num">${money(p.stake + p.interest)}</b></div>
+    <div class="kv"><span>Share of next interest payment</span><b class="num">${share.toFixed(1)}%</b></div></div>`;
+}
+
+function lineOpts(xMin, xMax) {
+  const ink = cssVar('--muted'), grid = cssVar('--line');
+  return {
+    responsive: true, maintainAspectRatio: false, animation: { duration: matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 400 },
+    interaction: { mode: 'nearest', axis: 'x', intersect: false },
+    scales: {
+      x: { type: 'linear', min: xMin, max: xMax, grid: { color: grid }, ticks: { color: ink, maxTicksLimit: 5, callback: v => parseD(fromDayNum(Math.round(v))).toLocaleDateString('en-ZA', { day: 'numeric', month: 'short' }) } },
+      y: { beginAtZero: true, grid: { color: grid }, ticks: { color: ink, callback: v => shortMoney(v) } }
+    },
+    plugins: { legend: { position: 'bottom', labels: { color: ink, boxWidth: 12, boxHeight: 12 } }, tooltip: { callbacks: { title: it => fmtDate(fromDayNum(Math.round(it[0].parsed.x))), label: t => ' ' + t.dataset.label + ': ' + money(t.parsed.y) } } },
+    elements: { point: { radius: 0, hitRadius: 12, hoverRadius: 4 }, line: { borderWidth: 2.5 } }
+  };
+}
+
+function renderGrowth(app, s) {
+  const pos = ACC_KEYS.map(k => Math.max(s.bal[k], 0)); const posSum = sum(pos);
+  const last = s.series[s.series.length - 1];
+  app.innerHTML = `
+  <section class="block"><h2>Where the money is</h2><div class="panel">
+    ${posSum > 0 ? `<div class="chart-box" style="height:230px"><canvas id="pieChart" aria-label="Share of the total balance in each account"></canvas></div>` : ''}
+    <div class="legend">${ACC_KEYS.map((k, i) => `<div class="acct"><span class="dot" style="background:var(--${k})"></span><span class="name">${ACC[k]}</span><span class="amt num">${money(s.bal[k])} <span class="muted" style="font-weight:500">${posSum ? (pos[i] / posSum * 100).toFixed(1) : '0.0'}%</span></span></div>`).join('')}</div>
+  </div></section>
+  <section class="block"><h2>Deposits and interest over time</h2><div class="panel">
+    <div class="chart-box" style="height:250px"><canvas id="growthChart" aria-label="Deposits minus withdrawals compared with the same plus interest"></canvas></div>
+    <div class="kv" style="margin-top:10px"><span>Deposits minus withdrawals</span><b class="num">${money(last.stakes)}</b></div>
+    <div class="kv"><span>Plus interest earned</span><b class="num">${money(last.withInterest)}</b></div>
+    <p class="hint">The gap between the two lines is the interest earned so far. Both lines dip when money is withdrawn.</p>
+  </div></section>
+  <section class="block"><h2>Account balances over time</h2><div class="panel"><div class="chart-box" style="height:260px"><canvas id="balChart" aria-label="Balance of each account over time"></canvas></div></div></section>
+  <section class="block"><h2>Fund limits over time</h2><div class="panel">
+    <div class="chart-box" style="height:260px"><canvas id="limChart" aria-label="Base amount, next max payable and next max borrowable over time"></canvas></div>
+    <p class="hint">The base is recalculated at the end of each month. The payable and borrowable limits rise and fall with the total fund, which is shown with the base on the account balances graph.</p>
+  </div></section>`;
+  if (posSum > 0) charts.push(new Chart($('#pieChart'), { type: 'pie', data: { labels: ACC_KEYS.map(k => ACC[k]), datasets: [{ data: pos, backgroundColor: ACC_KEYS.map(k => cssVar('--' + k)), borderColor: cssVar('--surface'), borderWidth: 2 }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip: { callbacks: { label: t => ' ' + money(t.raw) + ' (' + (t.raw / posSum * 100).toFixed(1) + '%)' } } } } }));
+  const end = s.published.slice(0, 10);
+  const pts = s.series.slice(); if (pts.length && pts[pts.length - 1].date < end) pts.push({ ...pts[pts.length - 1], date: end });
+  const xy = f => pts.map(p => ({ x: dayNum(p.date), y: f(p) }));
+  const lpts = s.limits.points;
+  const lxy = f => lpts.map(p => ({ x: dayNum(p.date), y: f(p) }));
+  const xMin = dayNum(pts[0].date), xMax = Math.max(dayNum(pts[pts.length - 1].date), xMin + 1);
+  const main = cssVar('--main'), gold = cssVar('--gold');
+  charts.push(new Chart($('#growthChart'), { type: 'line', data: { datasets: [
+    { label: 'Deposits plus interest', data: xy(p => p.withInterest), borderColor: gold, backgroundColor: gold + '33', stepped: 'after', fill: '+1' },
+    { label: 'Deposits minus withdrawals', data: xy(p => p.stakes), borderColor: main, backgroundColor: main, stepped: 'after', fill: false }
+  ] }, options: lineOpts(xMin, xMax) }));
+  charts.push(new Chart($('#balChart'), { type: 'line', data: { datasets: [
+    { label: 'Total', data: xy(p => p.total), borderColor: cssVar('--ink'), borderDash: [5, 4], stepped: 'after' },
+    ...ACC_KEYS.map(k => ({ label: ACC[k], data: xy(p => p[k]), borderColor: cssVar('--' + k), stepped: 'after' })),
+    { label: 'Base amount', data: lxy(p => p.base), borderColor: cssVar('--out'), borderDash: [2, 3], stepped: 'after' }
+  ] }, options: lineOpts(xMin, xMax) }));
+  const lMin = dayNum(lpts[0].date), lMax = Math.max(dayNum(lpts[lpts.length - 1].date), lMin + 1);
+  charts.push(new Chart($('#limChart'), { type: 'line', data: { datasets: [
+    { label: 'Base amount', data: lxy(p => p.base), borderColor: cssVar('--out'), stepped: 'after' },
+    { label: 'Next max payable', data: lxy(p => p.payable), borderColor: main, stepped: 'after' },
+    { label: 'Next max borrowable', data: lxy(p => p.borrowable), borderColor: gold, stepped: 'after' }
+  ] }, options: lineOpts(lMin, lMax) }));
+}
+
+function renderRules(app, s) {
+  const rules = s.rules || [];
+  const latest = rules.map(r => r.updated).sort().pop();
+  app.innerHTML = `<section class="block"><h2>Fund rules</h2>
+    ${rules.length ? `<p class="hint" style="margin:0 4px 12px">${rules.length} ${rules.length === 1 ? 'rule' : 'rules'}, last updated ${fmtDate(latest)}.</p>
+    <ol class="rules">${rules.map((r, i) => `<li class="rule"><div class="rule-body" style="cursor:default"><span class="rule-no" aria-hidden="true">${i + 1}</span><span class="rule-text">${esc(r.text)}</span></div></li>`).join('')}</ol>`
+    : `<div class="panel empty"><strong>No rules published yet</strong></div>`}
+  </section>`;
+}
+
+let toastTimer;
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 3400); }
+
+$$('#tabs button').forEach(b => b.onclick = () => { tab = b.dataset.tab; render(); });
+$('#btnRefresh').onclick = () => refresh(true);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') refresh(false); });
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => store.snap && render());
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
+render();
+if (store.snap) refresh(false);
+</script>
+</body>
+</html>
